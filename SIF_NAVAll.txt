@@ -216,8 +216,8 @@ SIF-44;INF194K30051;INF194K30135;Arudha Hybrid Long-Short Fund;Regular Plan;Mont
  
 Eminence SIF
  
-SIF-181;INF2VOA30011;-;Eminence Hybrid Long Short Fund;Direct Plan;Growth;9.9398;27-Nov-2026
-SIF-183;INF2VOA30045;-;Eminence Hybrid Long Short Fund;Regular Plan;Growth;9.9321;27-Nov-2026
+SIF-181;INF2VOA30011;-;Eminence Hybrid Long Short Fund;Direct Plan;Growth;10.0024;27-Nov-2026
+SIF-183;INF2VOA30045;-;Eminence Hybrid Long Short Fund;Regular Plan;Growth;9.9947;27-Nov-2026
  
 Infinity SIF
  
