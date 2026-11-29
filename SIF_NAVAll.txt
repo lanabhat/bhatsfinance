@@ -240,10 +240,10 @@ SIF-16;INF200K30023;INF200K30031;Magnum Hybrid Long Short Fund;Regular Plan;IDCW
  
 Platinum SIF
  
-SIF-134;INF769K30043;-;Platinum Hybrid Long-Short Fund;Direct Plan;Growth;10.354;26-Nov-2026
-SIF-135;INF769K30068;INF769K30050;Platinum Hybrid Long-Short Fund;Direct Plan;IDCW;10.354;26-Nov-2026
-SIF-136;INF769K30019;-;Platinum Hybrid Long-Short Fund;Regular Plan;Growth;10.290;26-Nov-2026
-SIF-137;INF769K30035;INF769K30027;Platinum Hybrid Long-Short Fund;Regular Plan;IDCW;10.290;26-Nov-2026
+SIF-134;INF769K30043;-;Platinum Hybrid Long-Short Fund;Direct Plan;Growth;10.353;27-Nov-2026
+SIF-135;INF769K30068;INF769K30050;Platinum Hybrid Long-Short Fund;Direct Plan;IDCW;10.353;27-Nov-2026
+SIF-136;INF769K30019;-;Platinum Hybrid Long-Short Fund;Regular Plan;Growth;10.288;27-Nov-2026
+SIF-137;INF769K30035;INF769K30027;Platinum Hybrid Long-Short Fund;Regular Plan;IDCW;10.288;27-Nov-2026
  
 Prism SIF
  
