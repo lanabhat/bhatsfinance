@@ -11,15 +11,15 @@ SIF-123;INF754K30144;-;Altiva Equity Ex- Top 100 Long - Short Fund;Regular Plan;
  
 Apex SIF
  
-SIF-155;INF209K30073;-;Apex Equity Ex-Top 100 Long-short Fund;Direct Plan;GROWTH;10.31;10-Dec-2026
-SIF-156;INF209K30081;-;Apex Equity Ex-Top 100 Long-short Fund;Regular Plan;GROWTH;10.26;10-Dec-2026
+SIF-155;INF209K30073;-;Apex Equity Ex-Top 100 Long-short Fund;Direct Plan;GROWTH;10.30;11-Dec-2026
+SIF-156;INF209K30081;-;Apex Equity Ex-Top 100 Long-short Fund;Regular Plan;GROWTH;10.25;11-Dec-2026
  
 DynaSIF SIF
  
-SIF-140;INF579M30166;-;DynaSIF Equity Ex-Top 100 Long - Short Fund;Direct Plan;GROWTH OPTION;11.3196;10-Dec-2026
-SIF-141;INF579M30174;INF579M30182;DynaSIF Equity Ex-Top 100 Long - Short Fund;Direct Plan;IDCW Option;11.3196;10-Dec-2026
-SIF-143;INF579M30133;-;DynaSIF Equity Ex-Top 100 Long - Short Fund;Regular Plan;GROWTH OPTION;11.2188;10-Dec-2026
-SIF-144;INF579M30141;INF579M30158;DynaSIF Equity Ex-Top 100 Long - Short Fund;Regular Plan;IDCW Option;11.2188;10-Dec-2026
+SIF-140;INF579M30166;-;DynaSIF Equity Ex-Top 100 Long - Short Fund;Direct Plan;GROWTH OPTION;11.3624;11-Dec-2026
+SIF-141;INF579M30174;INF579M30182;DynaSIF Equity Ex-Top 100 Long - Short Fund;Direct Plan;IDCW Option;11.3624;11-Dec-2026
+SIF-143;INF579M30133;-;DynaSIF Equity Ex-Top 100 Long - Short Fund;Regular Plan;GROWTH OPTION;11.2607;11-Dec-2026
+SIF-144;INF579M30141;INF579M30158;DynaSIF Equity Ex-Top 100 Long - Short Fund;Regular Plan;IDCW Option;11.2607;11-Dec-2026
  
 iSIF SIF
  
@@ -35,10 +35,10 @@ SIF-158;INF200K30080;INF200K30098;Magnum Equity Ex-Top 100 Long Short Fund;Regul
  
 qsif SIF
  
-SIF-23;INF966L30159;-;qsif Equity Ex-Top 100 Long-Short Fund;Direct Plan;Growth Option;11.597;10-Dec-2026
-SIF-25;INF966L30183;-;qsif Equity Ex-Top 100 Long-Short Fund;Regular Plan;Growth Option;11.4244;10-Dec-2026
-SIF-24;INF966L30167;INF966L30175;qsif Equity Ex-Top 100 Long-Short Fund;Direct Plan;IDCW Option;11.597;10-Dec-2026
-SIF-26;INF966L30191;INF966L30209;qsif Equity Ex-Top 100 Long-Short Fund;Regular Plan;IDCW Option;11.4244;10-Dec-2026
+SIF-23;INF966L30159;-;qsif Equity Ex-Top 100 Long-Short Fund;Direct Plan;Growth Option;11.5692;11-Dec-2026
+SIF-25;INF966L30183;-;qsif Equity Ex-Top 100 Long-Short Fund;Regular Plan;Growth Option;11.3966;11-Dec-2026
+SIF-24;INF966L30167;INF966L30175;qsif Equity Ex-Top 100 Long-Short Fund;Direct Plan;IDCW Option;11.5692;11-Dec-2026
+SIF-26;INF966L30191;INF966L30209;qsif Equity Ex-Top 100 Long-Short Fund;Regular Plan;IDCW Option;11.3966;11-Dec-2026
  
 Select SIF
  
@@ -49,10 +49,10 @@ SIF-188;INF903J30057;INF903J30040;Select Equity Ex-Top 100 Long-Short Fund;Regul
  
 WSIF
  
-SIF-107;INF2F0030049;-;WSIF Equity Ex-Top 100 Long-Short Fund;Direct Plan;Growth;10.9619;10-Dec-2026
-SIF-104;INF2F0030056;INF2F0030064;WSIF Equity Ex-Top 100 Long-Short Fund;Direct Plan;IDCW;10.9378;10-Dec-2026
-SIF-105;INF2F0030015;-;WSIF Equity Ex-Top 100 Long-Short Fund;Regular Plan;Growth;10.8058;10-Dec-2026
-SIF-106;INF2F0030023;INF2F0030031;WSIF Equity Ex-Top 100 Long-Short Fund;Regular Plan;IDCW;10.8058;10-Dec-2026
+SIF-107;INF2F0030049;-;WSIF Equity Ex-Top 100 Long-Short Fund;Direct Plan;Growth;11.0608;11-Dec-2026
+SIF-104;INF2F0030056;INF2F0030064;WSIF Equity Ex-Top 100 Long-Short Fund;Direct Plan;IDCW;11.0365;11-Dec-2026
+SIF-105;INF2F0030015;-;WSIF Equity Ex-Top 100 Long-Short Fund;Regular Plan;Growth;10.9027;11-Dec-2026
+SIF-106;INF2F0030023;INF2F0030031;WSIF Equity Ex-Top 100 Long-Short Fund;Regular Plan;IDCW;10.9027;11-Dec-2026
  
 Open Ended Schemes(Equity Oriented Investment Strategies - Equity Long-Short Fund)
  
@@ -65,8 +65,8 @@ SIF-164;INF754K30227;INF754K30235;Altiva Equity Long-Short Fund;Regular Plan;IDC
  
 Apex SIF
  
-SIF-153;INF209K30099;-;Apex Equity Long-Short Fund;Direct Plan;GROWTH;10.71;10-Dec-2026
-SIF-154;INF209K30107;-;Apex Equity Long-Short Fund;Regular Plan;GROWTH;10.65;10-Dec-2026
+SIF-153;INF209K30099;-;Apex Equity Long-Short Fund;Direct Plan;GROWTH;10.73;11-Dec-2026
+SIF-154;INF209K30107;-;Apex Equity Long-Short Fund;Regular Plan;GROWTH;10.68;11-Dec-2026
  
 Arthaya SIF
  
@@ -84,17 +84,17 @@ SIF-71;INF194K30408;INF194K30481;Arudha Equity Long-Short Fund;Regular Plan;Quar
  
 Diviniti SIF
  
-SIF-19;INF00XX30043;-;Diviniti Equity Long Short Fund;Direct Plan;Growth Option;946.2912;10-Dec-2026
-SIF-20;INF00XX30050;INF00XX30068;Diviniti Equity Long Short Fund;Direct Plan;IDCW Option;946.2912;10-Dec-2026
-SIF-21;INF00XX30019;-;Diviniti Equity Long Short Fund;Regular Plan;Growth Option;931.9489;10-Dec-2026
-SIF-22;INF00XX30027;INF00XX30035;Diviniti Equity Long Short Fund;Regular Plan;IDCW Option;931.9489;10-Dec-2026
+SIF-19;INF00XX30043;-;Diviniti Equity Long Short Fund;Direct Plan;Growth Option;952.8709;11-Dec-2026
+SIF-20;INF00XX30050;INF00XX30068;Diviniti Equity Long Short Fund;Direct Plan;IDCW Option;952.8709;11-Dec-2026
+SIF-21;INF00XX30019;-;Diviniti Equity Long Short Fund;Regular Plan;Growth Option;938.3913;11-Dec-2026
+SIF-22;INF00XX30027;INF00XX30035;Diviniti Equity Long Short Fund;Regular Plan;IDCW Option;938.3913;11-Dec-2026
  
 DynaSIF SIF
  
-SIF-57;INF579M30042;-;DynaSIF Equity Long - Short Fund;Direct Plan;GROWTH OPTION;10.6250;10-Dec-2026
-SIF-60;INF579M30059;INF579M30067;DynaSIF Equity Long - Short Fund;Direct Plan;IDCW Option;10.6250;10-Dec-2026
-SIF-55;INF579M30018;-;DynaSIF Equity Long - Short Fund;Regular Plan;GROWTH OPTION;10.4995;10-Dec-2026
-SIF-59;INF579M30026;INF579M30034;DynaSIF Equity Long - Short Fund;Regular Plan;IDCW Option;10.4995;10-Dec-2026
+SIF-57;INF579M30042;-;DynaSIF Equity Long - Short Fund;Direct Plan;GROWTH OPTION;10.6651;11-Dec-2026
+SIF-60;INF579M30059;INF579M30067;DynaSIF Equity Long - Short Fund;Direct Plan;IDCW Option;10.6651;11-Dec-2026
+SIF-55;INF579M30018;-;DynaSIF Equity Long - Short Fund;Regular Plan;GROWTH OPTION;10.5387;11-Dec-2026
+SIF-59;INF579M30026;INF579M30034;DynaSIF Equity Long - Short Fund;Regular Plan;IDCW Option;10.5387;11-Dec-2026
  
 Infinity SIF
  
@@ -110,16 +110,16 @@ SIF-126;INF109K30075;-;iSIF Equity Long-Short Fund;;;10.91;10-Dec-2026
  
 MSIF
  
-SIF-174;INF174V30019;-;MSIF Equity Long-Short Fund;Regular Plan;GROWTH;10.4448;10-Dec-2026
-SIF-171;INF174V30027;INF174V30035;MSIF Equity Long-Short Fund;Regular Plan;IDCW;10.4451;10-Dec-2026
-SIF-172;INF174V30043;-;MSIF Equity Long-Short Fund;Direct Plan;GROWTH;10.4754;10-Dec-2026
+SIF-174;INF174V30019;-;MSIF Equity Long-Short Fund;Regular Plan;GROWTH;10.4887;11-Dec-2026
+SIF-171;INF174V30027;INF174V30035;MSIF Equity Long-Short Fund;Regular Plan;IDCW;10.4890;11-Dec-2026
+SIF-172;INF174V30043;-;MSIF Equity Long-Short Fund;Direct Plan;GROWTH;10.5208;11-Dec-2026
  
 qsif SIF
  
-SIF-1;INF966L30019;-;qsif Equity Long-Short Fund;Direct Plan;Growth Option;11.2131;10-Dec-2026
-SIF-3;INF966L30027;-;qsif Equity Long-Short Fund;Regular Plan;Growth Option;11.0251;10-Dec-2026
-SIF-2;INF966L30035;INF966L30043;qsif Equity Long-Short Fund;Direct Plan;IDCW Option;11.2131;10-Dec-2026
-SIF-4;INF966L30050;INF966L30068;qsif Equity Long-Short Fund;Regular Plan;IDCW Option;11.0251;10-Dec-2026
+SIF-1;INF966L30019;-;qsif Equity Long-Short Fund;Direct Plan;Growth Option;11.2435;11-Dec-2026
+SIF-3;INF966L30027;-;qsif Equity Long-Short Fund;Regular Plan;Growth Option;11.0546;11-Dec-2026
+SIF-2;INF966L30035;INF966L30043;qsif Equity Long-Short Fund;Direct Plan;IDCW Option;11.2435;11-Dec-2026
+SIF-4;INF966L30050;INF966L30068;qsif Equity Long-Short Fund;Regular Plan;IDCW Option;11.0546;11-Dec-2026
  
 Sapphire SIF
  
@@ -146,18 +146,18 @@ SIF-101;-;INF277K30088;Titanium Equity Long-Short Fund;Regular Plan;IDCW Reinves
  
 WSIF
  
-SIF-108;INF2F0030106;-;WSIF Equity Long-Short Fund;Direct Plan;Growth;10.9762;10-Dec-2026
-SIF-111;INF2F0030072;-;WSIF Equity Long-Short Fund;Regular Plan;Growth;10.8431;10-Dec-2026
-SIF-110;INF2F0030080;INF2F0030098;WSIF Equity Long-Short Fund;Regular Plan;IDCW;10.8431;10-Dec-2026
+SIF-108;INF2F0030106;-;WSIF Equity Long-Short Fund;Direct Plan;Growth;11.0267;11-Dec-2026
+SIF-111;INF2F0030072;-;WSIF Equity Long-Short Fund;Regular Plan;Growth;10.8925;11-Dec-2026
+SIF-110;INF2F0030080;INF2F0030098;WSIF Equity Long-Short Fund;Regular Plan;IDCW;10.8925;11-Dec-2026
  
 Open Ended Schemes(Equity Oriented Investment Strategies - Sector Rotation Long-Short Fund)
  
 qsif SIF
  
-SIF-116;INF966L30274;-;qsif Sector Rotation Long-Short Fund;Direct Plan;Growth Option;10.5949;10-Dec-2026
-SIF-117;INF966L30308;-;qsif Sector Rotation Long-Short Fund;Regular Plan;Growth Option;10.4986;10-Dec-2026
-SIF-118;INF966L30290;INF966L30282;qsif Sector Rotation Long-Short Fund;Direct Plan;IDCW Option;10.5949;10-Dec-2026
-SIF-119;INF966L30324;INF966L30316;qsif Sector Rotation Long-Short Fund;Regular Plan;IDCW Option;10.4986;10-Dec-2026
+SIF-116;INF966L30274;-;qsif Sector Rotation Long-Short Fund;Direct Plan;Growth Option;10.5746;11-Dec-2026
+SIF-117;INF966L30308;-;qsif Sector Rotation Long-Short Fund;Regular Plan;Growth Option;10.478;11-Dec-2026
+SIF-118;INF966L30290;INF966L30282;qsif Sector Rotation Long-Short Fund;Direct Plan;IDCW Option;10.5746;11-Dec-2026
+SIF-119;INF966L30324;INF966L30316;qsif Sector Rotation Long-Short Fund;Regular Plan;IDCW Option;10.478;11-Dec-2026
  
 Interval Fund Schemes(Hybrid Investment Strategies - Active Asset Allocator Long-Short Fund)
  
@@ -207,10 +207,10 @@ SIF-12;INF754K30060;INF754K30078;Altiva Hybrid Long-Short Fund;Regular Plan;IDCW
  
 Apex SIF
  
-SIF-83;INF209K30024;INF209K30032;Apex Hybrid Long-Short Fund;Direct Plan;IDCW;11.0832;10-Dec-2026
-SIF-80;INF209K30040;-;Apex Hybrid Long-Short Fund;Regular Plan;GROWTH;10.9929;10-Dec-2026
-SIF-81;INF209K30057;INF209K30065;Apex Hybrid Long-Short Fund;Regular Plan;IDCW;10.9928;10-Dec-2026
-SIF-79;INF209K30016;-;Apex Hybrid Long-Short Fund;Direct Plan;GROWTH;11.0835;10-Dec-2026
+SIF-83;INF209K30024;INF209K30032;Apex Hybrid Long-Short Fund;Direct Plan;IDCW;11.0876;11-Dec-2026
+SIF-80;INF209K30040;-;Apex Hybrid Long-Short Fund;Regular Plan;GROWTH;10.9968;11-Dec-2026
+SIF-81;INF209K30057;INF209K30065;Apex Hybrid Long-Short Fund;Regular Plan;IDCW;10.9968;11-Dec-2026
+SIF-79;INF209K30016;-;Apex Hybrid Long-Short Fund;Direct Plan;GROWTH;11.0878;11-Dec-2026
  
 Arudha SIF
  
@@ -223,8 +223,8 @@ SIF-44;INF194K30051;INF194K30135;Arudha Hybrid Long-Short Fund;Regular Plan;Mont
  
 Eminence SIF
  
-SIF-181;INF2VOA30011;-;Eminence Hybrid Long Short Fund;Direct Plan;Growth;10.0257;10-Dec-2026
-SIF-183;INF2VOA30045;-;Eminence Hybrid Long Short Fund;Regular Plan;Growth;10.0137;10-Dec-2026
+SIF-181;INF2VOA30011;-;Eminence Hybrid Long Short Fund;Direct Plan;Growth;10.0301;11-Dec-2026
+SIF-183;INF2VOA30045;-;Eminence Hybrid Long Short Fund;Regular Plan;Growth;10.0178;11-Dec-2026
  
 H-SIF
  
@@ -261,21 +261,21 @@ SIF-137;INF769K30035;INF769K30027;Platinum Hybrid Long-Short Fund;Regular Plan;I
  
 Prism SIF
  
-SIF-139;INF22M030027;-;Prism Hybrid Long - Short Fund;Direct Plan;Growth Option;10.3697;10-Dec-2026
-SIF-138;INF22M030019;-;Prism Hybrid Long - Short Fund;Regular Plan;Growth Option;10.3215;10-Dec-2026
+SIF-139;INF22M030027;-;Prism Hybrid Long - Short Fund;Direct Plan;Growth Option;10.3864;11-Dec-2026
+SIF-138;INF22M030019;-;Prism Hybrid Long - Short Fund;Regular Plan;Growth Option;10.3378;11-Dec-2026
  
 qsif SIF
  
-SIF-5;INF966L30076;-;qsif Hybrid Long-Short Fund;Direct Plan;Growth Option;12.9621;10-Dec-2026
-SIF-7;INF966L30084;-;qsif Hybrid Long-Short Fund;Regular Plan;Growth Option;12.7389;10-Dec-2026
-SIF-6;INF966L30092;INF966L30100;qsif Hybrid Long-Short Fund;Direct Plan;IDCW Option;12.9621;10-Dec-2026
-SIF-8;INF966L30118;INF966L30126;qsif Hybrid Long-Short Fund;Regular Plan;IDCW Option;12.9471;10-Dec-2026
+SIF-5;INF966L30076;-;qsif Hybrid Long-Short Fund;Direct Plan;Growth Option;12.9682;11-Dec-2026
+SIF-7;INF966L30084;-;qsif Hybrid Long-Short Fund;Regular Plan;Growth Option;12.7444;11-Dec-2026
+SIF-6;INF966L30092;INF966L30100;qsif Hybrid Long-Short Fund;Direct Plan;IDCW Option;12.9682;11-Dec-2026
+SIF-8;INF966L30118;INF966L30126;qsif Hybrid Long-Short Fund;Regular Plan;IDCW Option;12.9527;11-Dec-2026
  
 RedHex SIF
  
-SIF-129;INF336L30049;-;RedHex Hybrid Long-Short Fund;Direct Plan;Growth;10.356;10-Dec-2026
-SIF-130;INF336L30064;INF336L30056;RedHex Hybrid Long-Short Fund;Direct Plan;IDCW;10.3572;10-Dec-2026
-SIF-128;INF336L30015;-;RedHex Hybrid Long-Short Fund;Regular Plan;Growth;10.3245;10-Dec-2026
+SIF-129;INF336L30049;-;RedHex Hybrid Long-Short Fund;Direct Plan;Growth;10.3683;11-Dec-2026
+SIF-130;INF336L30064;INF336L30056;RedHex Hybrid Long-Short Fund;Direct Plan;IDCW;10.3695;11-Dec-2026
+SIF-128;INF336L30015;-;RedHex Hybrid Long-Short Fund;Regular Plan;Growth;10.3366;11-Dec-2026
  
 Titanium SIF
  
