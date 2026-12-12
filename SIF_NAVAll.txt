@@ -182,10 +182,10 @@ SIF-93;INF966L30217;-;qsif Active Asset Allocator Long-Short Fund;Regular Plan;G
  
 SUMMIT SIF
  
-SIF-175;INF205K30105;-;Summit Active Asset Allocator Long-Short Fund;Direct Plan;Growth;10.1331;10-Dec-2026
-SIF-176;INF205K30113;INF205K30121;Summit Active Asset Allocator Long-Short Fund;Direct Plan;IDCW;10.1295;10-Dec-2026
-SIF-177;INF205K30071;-;Summit Active Asset Allocator Long-Short Fund;Regular Plan;Growth;10.1222;10-Dec-2026
-SIF-178;INF205K30089;INF205K30097;Summit Active Asset Allocator Long-Short Fund;Regular Plan;IDCW;10.1232;10-Dec-2026
+SIF-175;INF205K30105;-;Summit Active Asset Allocator Long-Short Fund;Direct Plan;Growth;10.1156;11-Dec-2026
+SIF-176;INF205K30113;INF205K30121;Summit Active Asset Allocator Long-Short Fund;Direct Plan;IDCW;10.1121;11-Dec-2026
+SIF-177;INF205K30071;-;Summit Active Asset Allocator Long-Short Fund;Regular Plan;Growth;10.1045;11-Dec-2026
+SIF-178;INF205K30089;INF205K30097;Summit Active Asset Allocator Long-Short Fund;Regular Plan;IDCW;10.1055;11-Dec-2026
  
 Titanium SIF
  
