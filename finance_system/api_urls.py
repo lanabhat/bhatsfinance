@@ -29,7 +29,7 @@ from instruments.views import (
     MutualFundInvestmentView,
     UploadFundHoldingsView,
 )
-from ledger.views import CashWithdrawalView, TagViewSet, TransactionViewSet
+from ledger.views import CashWithdrawalView, PendingTransactionViewSet, TagViewSet, TransactionViewSet
 from gmail_ingestion.views import (
     GmailApproveProposalsView,
     GmailConfigView,
@@ -57,6 +57,7 @@ from sms_ingestion.views import (
     SmsMessageViewSet,
     SmsRuleViewSet,
     SmsRuleSuggestionViewSet,
+    SmsSettingsView,
     SmsStagedActionView,
     SmsStagedBalanceView,
     SmsStagedUpdateView,
@@ -85,6 +86,7 @@ router.register('instruments', InstrumentViewSet)
 router.register('instrument-ownerships', InstrumentOwnershipViewSet)
 router.register('investments', InvestmentViewSet)
 router.register('transactions', TransactionViewSet)
+router.register('pending-transactions', PendingTransactionViewSet, basename='pending-transaction')
 router.register('tags', TagViewSet, basename='tag')
 router.register('valuations', ValuationSnapshotViewSet)
 router.register('fd-details', FDDetailsViewSet)
@@ -205,6 +207,7 @@ urlpatterns = [
     path('upstox/sync', UpstoxSyncView.as_view(), name='upstox-sync'),
     path('upstox/credentials/<int:pk>/member', UpstoxUpdateMemberView.as_view(), name='upstox-update-member'),
     path('sms/ingest', SmsIngestView.as_view(), name='sms-ingest'),
+    path('sms-settings/', SmsSettingsView.as_view(), name='sms-settings'),
     path('sms-messages/<int:pk>/edit/', SmsStagedUpdateView.as_view(), name='sms-staged-edit'),
     path('sms-messages/<int:pk>/approve/', SmsStagedActionView.as_view(), {'action': 'approve'}, name='sms-staged-approve'),
     path('sms-messages/<int:pk>/reject/', SmsStagedActionView.as_view(), {'action': 'reject'}, name='sms-staged-reject'),

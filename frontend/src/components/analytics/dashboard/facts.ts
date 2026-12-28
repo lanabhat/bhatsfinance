@@ -1,7 +1,8 @@
 import { useTheme } from '../../../context/ThemeContext'
 import { usePrivacy } from '../../../context/PrivacyContext'
 import { fmtINR, fmtINRCompact, MASKED_TEXT } from '../../../lib/fmt'
-import { resolveCssColor } from '../../../lib/palette'
+import { resolveCssColor, seriesVar } from '../../../lib/palette'
+import type { SeriesSlot } from '../../../lib/palette'
 
 /** One holding × member row from GET /api/analytics/facts. */
 export type Fact = {
@@ -10,7 +11,11 @@ export type Fact = {
   /** False for a member left out of household net worth — shown only when selected. */
   included: boolean
   type: string
+  /** Raw instrument_type key (or 'account_cash' for bank/savings balances). */
+  instrument_type?: string
   category: string
+  /** User-defined AssetCategory.color (hex), or '' when uncategorised / account. */
+  category_color?: string
   asset_class: string
   market_cap: string
   classification: string
@@ -59,6 +64,12 @@ export function aggregate(rows: Fact[], dim: Dim): Bucket[] {
 // the dataviz palette checker in both modes; light-mode yellow/aqua/magenta sit
 // below 3:1, so every use pairs the colour with a visible label.
 export const ASSET_CLASS_ORDER = ['Equity', 'Debt', 'Retirement', 'Real estate', 'Gold', 'Hybrid', 'Cash', 'Other']
+
+/** CSS var() for an asset class, matching Analytics' fixed categorical slots. */
+export function assetClassColor(name: string): string {
+  const i = ASSET_CLASS_ORDER.indexOf(name)
+  return seriesVar((i >= 0 ? i + 1 : ASSET_CLASS_ORDER.length) as SeriesSlot)
+}
 /** Chart colours for the current theme: the single bar hue, its dimmed step, and asset-class
  *  slots — read from the shared --series-* tokens (index.css), resolved to concrete colours
  *  because the treemap computes label contrast from them. */

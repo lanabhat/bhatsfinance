@@ -36,6 +36,7 @@ export type SmsRule = {
   merchant_regex: string
   reference_regex: string
   notes_regex: string
+  auto_approve?: boolean
   created_at: string
 }
 
@@ -124,6 +125,7 @@ export type SmsRuleExportRow = {
   merchant_regex: string
   reference_regex: string
   notes_regex: string
+  auto_approve?: boolean
 }
 
 export const smsRuleSuggestionsApi = {

@@ -167,6 +167,31 @@ def _recompute_auto_after(account, balance, on: date) -> None:
         snap.save(update_fields=['balance'])
 
 
+def infer_merchant_category(household_id: int, merchant: str, direction: str) -> str:
+    """Return the most common previously approved spend_category for this merchant
+    in the household, or '' when no prior categorised spend matches."""
+    from collections import Counter
+    from ledger.models import Transaction
+
+    clean = re.sub(r'\s+', ' ', (merchant or '')).strip()
+    if direction != 'outflow' or len(clean) < 3:
+        return ''
+    qs = Transaction.objects.filter(
+        household_id=household_id,
+        direction='outflow',
+        classification='spend',
+    ).exclude(spend_category__in=['', 'other'])
+
+    exact = list(qs.filter(description__iexact=clean).order_by('-tx_date', '-id').values_list('spend_category', flat=True)[:20])
+    if exact:
+        return Counter(exact).most_common(1)[0][0]
+    if len(clean) >= 4:
+        partial = list(qs.filter(description__icontains=clean).order_by('-tx_date', '-id').values_list('spend_category', flat=True)[:20])
+        if partial:
+            return Counter(partial).most_common(1)[0][0]
+    return ''
+
+
 def build_parsed_tx(household_id: int, x: dict) -> dict:
     """The approval form's pre-filled values for an extracted SMS."""
     kind = x['kind']
@@ -195,6 +220,10 @@ def build_parsed_tx(household_id: int, x: dict) -> dict:
         'account_hint': x['account_hint'],
         'currency': 'INR',
     }
+    if classification == 'spend':
+        learned = infer_merchant_category(household_id, party, x['direction'])
+        if learned:
+            parsed['spend_category'] = learned
     if account is not None:
         parsed['account'] = str(account.id)
         if account.primary_member_id:

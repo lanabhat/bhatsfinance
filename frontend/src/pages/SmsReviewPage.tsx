@@ -8,6 +8,8 @@ import { tagApi } from '../api/tagApi'
 import { normalizeApiError } from '../hooks/errorUtils'
 import { CategoryGrid, MemberChip } from '../components/expenses/QuickExpenseForm'
 import { TagPicker } from '../components/expenses/TagPicker'
+import { Notice } from '../components/ui/Notice'
+import { accountsLink, ledgerLink } from '../lib/deepLinks'
 import { SmsAccountPicker } from '../components/sms/SmsAccountPicker'
 import { getReviewQueue, openReview, removeFromReviewQueue } from '../components/sms/reviewQueue'
 import type { Account, ExpenseCategory, InstrumentOption, OptionItem, SmsMessage, Tag, TransactionClassification } from '../types/domain'
@@ -182,7 +184,7 @@ function ReviewForm({
   const [reference, setReference] = useState(tx.external_reference ?? '')
   const [notes, setNotes] = useState('')
   const [tagIds, setTagIds] = useState<number[]>([])
-  const [affectsBalance, setAffectsBalance] = useState(false)
+  const [affectsBalance, setAffectsBalance] = useState(true)
   const [balance, setBalance] = useState(tx.balance ?? '')
   const [instrument, setInstrument] = useState(tx.instrument ? String(tx.instrument) : '')
   const [units, setUnits] = useState(tx.quantity ?? '')
@@ -297,8 +299,33 @@ function ReviewForm({
             This looks like a {KIND_LABEL[kind].toLowerCase()} — usually nothing to record. Reject it to clear it from the queue.
           </p>
         )}
+        {message.duplicate_transaction_id && !alreadyDone && (
+          <Notice
+            tone="warning"
+            title={`Possible duplicate of transaction #${message.duplicate_transaction_id}`}
+            action={<a href={ledgerLink({ open: message.duplicate_transaction_id })} className="text-xs font-medium text-accent hover:underline">Inspect</a>}
+          >
+            Review before approving.
+          </Notice>
+        )}
+        {!alreadyDone && message.pending_transaction_id && (
+          <p className="rounded-lg border border-[var(--border)] bg-[var(--surface-2)] px-3 py-2 text-xs text-[var(--text-muted)]">
+            Linked draft:{' '}
+            <a href={ledgerLink({ tab: 'pending', open: message.pending_transaction_id })} className="font-medium text-accent hover:underline">
+              Pending #{message.pending_transaction_id} →
+            </a>
+          </p>
+        )}
         {alreadyDone && (
-          <p className="rounded-lg border border-[var(--border)] bg-[var(--surface-2)] px-3 py-2 text-xs text-[var(--text-muted)]">This SMS is already approved.</p>
+          <p className="rounded-lg border border-[var(--border)] bg-[var(--surface-2)] px-3 py-2 text-xs text-[var(--text-muted)]">
+            This SMS is already {message.auto_approved ? 'auto-approved' : 'approved'}.
+            {message.imported_transaction_id && message.imported_target_type === 'balance_snapshot' && detectedId && (
+              <> · <a href={accountsLink({}, detectedId)} className="text-accent hover:underline">View account →</a></>
+            )}
+            {message.imported_transaction_id && message.imported_target_type !== 'balance_snapshot' && (
+              <> · <a href={ledgerLink({ open: message.imported_transaction_id })} className="text-accent hover:underline">Tx #{message.imported_transaction_id} →</a></>
+            )}
+          </p>
         )}
       </aside>
 

@@ -5,8 +5,8 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from ledger.filters import TransactionFilter
-from ledger.models import Tag, Transaction
-from ledger.serializers import TagSerializer, TransactionSerializer
+from ledger.models import PendingTransaction, Tag, Transaction
+from ledger.serializers import PendingTransactionSerializer, TagSerializer, TransactionSerializer
 
 
 MUTABLE_FIELDS = {'tx_date', 'member', 'spend_category', 'description', 'notes', 'classification', 'tags'}
@@ -221,3 +221,167 @@ class CashWithdrawalView(APIView):
             'deposit_id': deposit.pk,
             'amount': str(data['amount']),
         }, status=201)
+
+
+class PendingTransactionViewSet(viewsets.ModelViewSet):
+    """Editable draft transactions awaiting approval (primarily auto-created from SMS).
+
+    Two-way synced with SmsMessage: approving/rejecting here updates the linked
+    SMS, and approving/rejecting from SMS updates the draft here.
+    """
+    serializer_class = PendingTransactionSerializer
+    http_method_names = ['get', 'patch', 'post', 'delete', 'head', 'options']
+
+    def _require_admin(self, request):
+        profile = getattr(request.user, 'profile', None)
+        if not profile or profile.role not in ('admin', 'super_admin'):
+            return None, Response({'error': 'Not allowed'}, status=403)
+        if not profile.household_id:
+            return None, Response({'error': 'No household selected'}, status=400)
+        return profile, None
+
+    def get_queryset(self):
+        qs = PendingTransaction.objects.select_related(
+            'account', 'member', 'instrument', 'sms_message', 'duplicate_of', 'approved_transaction',
+        ).prefetch_related('tags')
+        if self.action in ('retrieve', 'partial_update', 'destroy', 'approve', 'reject'):
+            profile = getattr(self.request.user, 'profile', None)
+            if profile and profile.household_id:
+                return qs.filter(household_id=profile.household_id)
+            return PendingTransaction.objects.none()
+        hid = self.request.query_params.get('household')
+        if not hid:
+            return PendingTransaction.objects.none()
+        qs = qs.filter(household_id=hid)
+        msg_status = self.request.query_params.get('status')
+        if msg_status and msg_status != 'all':
+            qs = qs.filter(status=msg_status)
+        if self.request.query_params.get('ready') == 'true':
+            from ledger.models import AUTO_APPROVABLE_SMS_KINDS
+            qs = qs.filter(
+                status=PendingTransaction.STATUS_PENDING,
+                kind__in=AUTO_APPROVABLE_SMS_KINDS,
+                account__isnull=False,
+                amount__gt=0,
+                tx_date__isnull=False,
+                duplicate_of__isnull=True,
+            ).exclude(direction='')
+        source = self.request.query_params.get('source')
+        if source:
+            qs = qs.filter(source=source)
+        return qs.order_by('-tx_date', '-id')
+
+    def partial_update(self, request, *args, **kwargs):
+        from sms_ingestion.approval import ApprovalError, apply_overrides_to_pending
+
+        _profile, denied = self._require_admin(request)
+        if denied:
+            return denied
+        pending = self.get_object()
+        if pending.status == PendingTransaction.STATUS_APPROVED:
+            return Response({'error': 'Approved drafts cannot be edited'}, status=400)
+        try:
+            apply_overrides_to_pending(pending, request.data or {}, mark_edited=True)
+        except ApprovalError as exc:
+            return Response({'error': str(exc)}, status=400)
+        pending.refresh_from_db()
+        return Response(PendingTransactionSerializer(pending).data)
+
+    @action(detail=True, methods=['post'], url_path='approve')
+    def approve(self, request, pk=None):
+        from sms_ingestion.approval import ApprovalError, DuplicateTransactionError, approve_pending_transaction
+
+        _profile, denied = self._require_admin(request)
+        if denied:
+            return denied
+        pending = self.get_object()
+        try:
+            pending, created = approve_pending_transaction(
+                pending,
+                overrides=request.data or None,
+                auto_approved=False,
+                skip_duplicate_check=True,
+            )
+        except (ApprovalError, DuplicateTransactionError) as exc:
+            return Response({'error': str(exc)}, status=400)
+        return Response({**PendingTransactionSerializer(pending).data, 'transaction_id': created.pk})
+
+    @action(detail=True, methods=['post'], url_path='reject')
+    def reject(self, request, pk=None):
+        from sms_ingestion.approval import ApprovalError, reject_pending_transaction
+
+        _profile, denied = self._require_admin(request)
+        if denied:
+            return denied
+        pending = self.get_object()
+        try:
+            reject_pending_transaction(pending)
+        except ApprovalError as exc:
+            return Response({'error': str(exc)}, status=400)
+        return Response(PendingTransactionSerializer(pending).data)
+
+    @action(detail=False, methods=['post'], url_path='bulk-approve')
+    def bulk_approve(self, request):
+        from ledger.models import AUTO_APPROVABLE_SMS_KINDS
+        from sms_ingestion.approval import ApprovalError, DuplicateTransactionError, approve_pending_transaction
+
+        profile, denied = self._require_admin(request)
+        if denied:
+            return denied
+        ids = request.data.get('ids')
+        all_ready = bool(request.data.get('all_ready'))
+        dry_run = bool(request.data.get('dry_run'))
+
+        base_qs = PendingTransaction.objects.filter(
+            household_id=profile.household_id,
+            status=PendingTransaction.STATUS_PENDING,
+        ).select_related('account', 'sms_message')
+
+        if all_ready:
+            candidates = [
+                p for p in base_qs.filter(kind__in=AUTO_APPROVABLE_SMS_KINDS).order_by('tx_date', 'id')
+                if p.is_ready
+            ]
+        elif isinstance(ids, list) and ids:
+            candidates = list(base_qs.filter(id__in=ids).order_by('tx_date', 'id'))
+        else:
+            return Response({'error': 'Provide "ids" or "all_ready": true'}, status=400)
+
+        if dry_run:
+            return Response({
+                'eligible': sum(1 for p in candidates if p.is_ready),
+                'total': len(candidates),
+            })
+
+        approved = 0
+        skipped_duplicates = 0
+        skipped_incomplete = 0
+        errors = []
+        for p in candidates:
+            try:
+                approve_pending_transaction(p, auto_approved=False, skip_duplicate_check=False)
+                approved += 1
+            except DuplicateTransactionError:
+                skipped_duplicates += 1
+            except ApprovalError as exc:
+                if 'required' in str(exc):
+                    skipped_incomplete += 1
+                else:
+                    errors.append({'id': p.pk, 'error': str(exc)})
+        return Response({
+            'approved': approved,
+            'skipped_duplicates': skipped_duplicates,
+            'skipped_incomplete': skipped_incomplete,
+            'errors': errors,
+        })
+
+    @action(detail=False, methods=['post'], url_path='fetch-from-sms')
+    def fetch_from_sms(self, request):
+        from sms_ingestion.approval import fetch_pending_transactions_from_sms
+
+        profile, denied = self._require_admin(request)
+        if denied:
+            return denied
+        reread_first = bool((request.data or {}).get('reread_first'))
+        summary = fetch_pending_transactions_from_sms(profile.household_id, reread_first=reread_first)
+        return Response(summary)

@@ -3,7 +3,7 @@ from decimal import Decimal
 from rest_framework import serializers
 
 from instruments.models import Account
-from ledger.models import Tag, Transaction
+from ledger.models import PendingTransaction, Tag, Transaction
 
 _DIRECTION_MAP = {
     Transaction.TransactionType.BUY: Transaction.Direction.OUTFLOW,
@@ -109,3 +109,55 @@ class TransactionSerializer(serializers.ModelSerializer):
                 attrs['realized_gain'] = (attrs['amount'] - avg_cost_per_unit * attrs['quantity']).quantize(Decimal('0.01'))
 
         return attrs
+
+
+class PendingTransactionSerializer(serializers.ModelSerializer):
+    account_name = serializers.SerializerMethodField()
+    member_name = serializers.SerializerMethodField()
+    instrument_name = serializers.SerializerMethodField()
+    sms_sender = serializers.SerializerMethodField()
+    sms_body = serializers.SerializerMethodField()
+    sms_received_at = serializers.SerializerMethodField()
+    duplicate_transaction_id = serializers.IntegerField(source='duplicate_of_id', read_only=True)
+    is_ready = serializers.BooleanField(read_only=True)
+    tags = serializers.PrimaryKeyRelatedField(many=True, queryset=Tag.objects.all(), required=False)
+
+    class Meta:
+        model = PendingTransaction
+        fields = [
+            'id', 'household', 'source', 'status', 'auto_approved', 'user_edited',
+            'sms_message', 'sms_sender', 'sms_body', 'sms_received_at',
+            'approved_transaction', 'duplicate_transaction_id', 'is_ready',
+            'member', 'member_name', 'account', 'account_name',
+            'instrument', 'instrument_name',
+            'tx_date', 'amount', 'quantity', 'fees', 'taxes', 'currency',
+            'direction', 'transaction_type', 'classification', 'spend_category',
+            'description', 'external_reference', 'notes', 'affects_balance', 'tags',
+            'kind', 'confidence', 'account_hint', 'raw_summary',
+            'created_at', 'updated_at',
+        ]
+        read_only_fields = [
+            'id', 'household', 'source', 'status', 'auto_approved', 'user_edited',
+            'sms_message', 'sms_sender', 'sms_body', 'sms_received_at',
+            'approved_transaction', 'duplicate_transaction_id', 'is_ready',
+            'kind', 'confidence', 'account_hint', 'raw_summary',
+            'created_at', 'updated_at',
+        ]
+
+    def get_account_name(self, obj):
+        return obj.account.name if obj.account_id else ''
+
+    def get_member_name(self, obj):
+        return obj.member.full_name if obj.member_id else ''
+
+    def get_instrument_name(self, obj):
+        return obj.instrument.name if obj.instrument_id else ''
+
+    def get_sms_sender(self, obj):
+        return obj.sms_message.sender if obj.sms_message_id else ''
+
+    def get_sms_body(self, obj):
+        return obj.sms_message.body if obj.sms_message_id else ''
+
+    def get_sms_received_at(self, obj):
+        return obj.sms_message.received_at.isoformat() if obj.sms_message_id and obj.sms_message.received_at else None

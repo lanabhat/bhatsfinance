@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { Badge } from '../components/ui/Badge'
 import { smsRulesApi, smsRuleSuggestionsApi, isGroup } from '../api/smsRulesApi'
 import type { ConditionGroup, ConditionLeaf, ConditionNode, SmsRule, SmsRuleExportRow, SmsRuleFormData, SmsRuleTestResult, SmsRuleSuggestion } from '../api/smsRulesApi'
 import type { OptionItem } from '../types/domain'
@@ -355,6 +356,7 @@ function emptyFormData(householdId: number): SmsRuleFormData {
     merchant_regex: '',
     reference_regex: '',
     notes_regex: '',
+    auto_approve: false,
   }
 }
 
@@ -399,6 +401,7 @@ function RuleEditor({
             merchant_regex: initial.merchant_regex,
             reference_regex: initial.reference_regex,
             notes_regex: initial.notes_regex,
+            auto_approve: Boolean(initial.auto_approve),
           }
         : emptyFormData(householdId)
   )
@@ -506,6 +509,15 @@ function RuleEditor({
             className="rounded"
           />
           Active (rule runs at ingest time)
+        </label>
+        <label className="flex items-center gap-2 text-sm text-[var(--text-2)] cursor-pointer select-none">
+          <input
+            type="checkbox"
+            checked={Boolean(draft.auto_approve)}
+            onChange={(e) => set('auto_approve', e.target.checked)}
+            className="rounded"
+          />
+          Auto-approve matching high-confidence SMS (skips duplicates, transfers &amp; investments)
         </label>
       </section>
 
@@ -747,6 +759,7 @@ function RuleRow({
           <span className="rounded bg-[var(--surface-2)] px-1.5 py-0.5 text-[11px] text-[var(--text-muted)]">
             priority {rule.priority}
           </span>
+          {rule.auto_approve && <Badge tone="success">Auto-approve</Badge>}
         </div>
         <p className="text-[11px] text-[var(--text-muted)] font-mono truncate">{summary}</p>
         <div className="flex flex-wrap gap-1.5 mt-0.5">

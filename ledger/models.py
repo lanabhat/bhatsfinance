@@ -143,4 +143,109 @@ class Transaction(TimeStampedModel):
     def __str__(self) -> str:
         return f'{self.tx_date} {self.transaction_type} {self.amount}'
 
+
+AUTO_APPROVABLE_SMS_KINDS = frozenset({'debit', 'credit', 'card_spend', 'card_refund'})
+
+
+class PendingTransaction(TimeStampedModel):
+    """Editable draft transaction awaiting user approval (e.g. auto-created from
+    an incoming SMS). Lives outside the immutable `Transaction` table so drafts
+    never pollute net worth, balances, cash flow, or spend reports until approved."""
+
+    STATUS_PENDING = 'pending'
+    STATUS_APPROVED = 'approved'
+    STATUS_REJECTED = 'rejected'
+    STATUS_CHOICES = [
+        (STATUS_PENDING, 'Pending'),
+        (STATUS_APPROVED, 'Approved'),
+        (STATUS_REJECTED, 'Rejected'),
+    ]
+
+    SOURCE_SMS = 'sms'
+    SOURCE_GMAIL = 'gmail'
+    SOURCE_MANUAL = 'manual'
+    SOURCE_CHOICES = [
+        (SOURCE_SMS, 'SMS'),
+        (SOURCE_GMAIL, 'Gmail'),
+        (SOURCE_MANUAL, 'Manual'),
+    ]
+
+    household = models.ForeignKey('core.Household', on_delete=models.CASCADE, related_name='pending_transactions')
+    source = models.CharField(max_length=20, choices=SOURCE_CHOICES, default=SOURCE_SMS)
+    status = models.CharField(max_length=20, choices=STATUS_CHOICES, default=STATUS_PENDING, db_index=True)
+    auto_approved = models.BooleanField(default=False)
+    user_edited = models.BooleanField(
+        default=False,
+        help_text='Set when a user edits this draft so re-reading rules never overwrites manual edits.',
+    )
+
+    sms_message = models.OneToOneField(
+        'sms_ingestion.SmsMessage',
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name='pending_transaction',
+    )
+    approved_transaction = models.OneToOneField(
+        Transaction,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name='originating_pending',
+    )
+    duplicate_of = models.ForeignKey(
+        Transaction,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name='+',
+    )
+
+    member = models.ForeignKey('core.Member', on_delete=models.SET_NULL, null=True, blank=True, related_name='pending_transactions')
+    account = models.ForeignKey('instruments.Account', on_delete=models.SET_NULL, null=True, blank=True, related_name='pending_transactions')
+    instrument = models.ForeignKey('instruments.Instrument', on_delete=models.SET_NULL, null=True, blank=True, related_name='pending_transactions')
+    tx_date = models.DateField(null=True, blank=True)
+    amount = models.DecimalField(max_digits=18, decimal_places=2, null=True, blank=True)
+    quantity = models.DecimalField(max_digits=18, decimal_places=6, null=True, blank=True)
+    fees = models.DecimalField(max_digits=18, decimal_places=2, default=Decimal('0.00'))
+    taxes = models.DecimalField(max_digits=18, decimal_places=2, default=Decimal('0.00'))
+    currency = models.CharField(max_length=3, default='INR')
+    direction = models.CharField(max_length=10, choices=Transaction.Direction.choices, blank=True, default='')
+    transaction_type = models.CharField(max_length=30, choices=Transaction.TransactionType.choices, default=Transaction.TransactionType.OTHER)
+    classification = models.CharField(max_length=20, choices=Transaction.Classification.choices, blank=True, default='')
+    spend_category = models.CharField(max_length=30, blank=True, default='')
+    description = models.CharField(max_length=200, blank=True, default='')
+    external_reference = models.CharField(max_length=120, blank=True, default='')
+    notes = models.TextField(blank=True, default='')
+    affects_balance = models.BooleanField(default=True)
+    tags = models.ManyToManyField(Tag, blank=True, related_name='pending_transactions')
+
+    kind = models.CharField(max_length=40, blank=True, default='')
+    confidence = models.FloatField(null=True, blank=True)
+    account_hint = models.CharField(max_length=20, blank=True, default='')
+    raw_summary = models.CharField(max_length=240, blank=True, default='')
+
+    class Meta:
+        indexes = [
+            models.Index(fields=['household', 'status']),
+            models.Index(fields=['household', 'tx_date']),
+        ]
+        ordering = ['-tx_date', '-id']
+
+    @property
+    def is_ready(self) -> bool:
+        return (
+            self.status == self.STATUS_PENDING
+            and self.kind in AUTO_APPROVABLE_SMS_KINDS
+            and self.account_id is not None
+            and self.amount is not None
+            and self.amount > 0
+            and bool(self.direction)
+            and self.tx_date is not None
+            and self.duplicate_of_id is None
+        )
+
+    def __str__(self) -> str:
+        return f'Pending {self.tx_date or "?"} {self.amount or "?"} ({self.status})'
+
 # Create your models here.

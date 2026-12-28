@@ -43,7 +43,7 @@ const STRICT = [
   'src/components/analytics/ValuationTrendChart.tsx',
   'src/components/charts/NetWorthTrendChart.tsx',
   'src/components/charts/CashFlowChart.tsx',
-  'src/components/home/MarketCapSplitCard.tsx',
+  'src/components/home/AssetBreakdownCard.tsx',
 ]
 /** The library itself may use raw <button>s and fine spacing — it's what implements the rules. */
 const LIBRARY = ['src/components/ui/', 'src/components/charts/ChartCard.tsx', 'src/components/layout/MemberSwitcher.tsx']

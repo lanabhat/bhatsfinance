@@ -915,11 +915,28 @@ class AllocationFactsTests(TestCase):
         by = {(r['member'], r['holding']): r for r in rows}
         self.assertEqual((by[('LN', 'ITC')]['type'], by[('LN', 'ITC')]['market_cap'], by[('LN', 'ITC')]['asset_class']),
                          ('Stock', 'Large Cap', 'Equity'))
+        self.assertEqual(by[('LN', 'ITC')]['instrument_type'], 'equity')
+        self.assertEqual(by[('LN', 'ITC')]['category_color'], '')
         fund = by[('Anu', 'Axis Midcap')]
         self.assertEqual((fund['market_cap'], fund['provider'], fund['classification']), ('Mid Cap', 'Axis', 'Mid Cap'))
+        self.assertEqual(fund['instrument_type'], 'mutual_fund')
         self.assertEqual((by[('LN', 'Joint FD')]['value'], by[('Anu', 'Joint FD')]['value']), (3000.0, 2000.0))
         self.assertEqual(by[('Unassigned', 'Old Gold')]['value'], 300.0)  # no owner
+        self.assertEqual(by[('Unassigned', 'Old Gold')]['instrument_type'], 'gold')
         self.assertEqual((by[('Anu', 'SBI')]['type'], by[('Anu', 'SBI')]['value']), ('Savings & Cash', 700.0))
+        self.assertEqual((by[('Anu', 'SBI')]['instrument_type'], by[('Anu', 'SBI')]['category_color']), ('account_cash', ''))
+
+    def test_facts_include_asset_category_color(self):
+        from decimal import Decimal
+        from instruments.models import AssetCategory, Instrument
+        from ledger.models import Transaction
+        cat = AssetCategory.objects.create(household=self.household, name='Fixed Income', color='#10b981')
+        bond = Instrument.objects.create(household=self.household, name='RBI Bond', instrument_type='bond', asset_category=cat)
+        Transaction.objects.create(household=self.household, instrument=bond, tx_date=self.date,
+                                   amount=Decimal('1000'), direction='outflow', transaction_type='buy')
+        row = next(r for r in self._rows() if r['holding'] == 'RBI Bond')
+        self.assertEqual((row['instrument_type'], row['category'], row['category_color']),
+                         ('bond', 'Fixed Income', '#10b981'))
 
     def test_etfs_typed_etf_with_asset_class_from_their_index(self):
         from decimal import Decimal

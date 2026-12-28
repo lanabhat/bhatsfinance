@@ -10,6 +10,8 @@ import type { FilterState } from '../hooks/useFilters'
 
 export type HoldingsFilterKey = 'type' | 'category' | 'owner' | 'fund_category' | 'sub_category' | 'valuation'
 export type AccountsFilterKey = 'type' | 'owner' | 'institution' | 'status'
+export type AnalyticsFilterKey = 'member' | 'type' | 'asset_class' | 'market_cap' | 'category' | 'classification' | 'provider' | 'holding'
+export type LedgerFilterKey = 'tab' | 'search' | 'account'
 
 function build(route: string, filters: Partial<Record<string, string[]>>, open?: string | number): string {
   const q = new URLSearchParams()
@@ -25,6 +27,18 @@ export function holdingsLink(filters: Partial<Record<HoldingsFilterKey, string[]
 
 export function accountsLink(filters: Partial<Record<AccountsFilterKey, string[]>> = {}, open?: number): string {
   return build('accounts', filters, open)
+}
+
+export function analyticsLink(filters: Partial<Record<AnalyticsFilterKey, string[]>> = {}): string {
+  return build('analytics', filters)
+}
+
+export function ledgerLink(opts: { tab?: 'approved' | 'pending'; search?: string; account?: string[]; open?: number } = {}): string {
+  return build('ledger', {
+    ...(opts.tab ? { tab: [opts.tab] } : {}),
+    ...(opts.search ? { search: [opts.search] } : {}),
+    ...(opts.account ? { account: opts.account } : {}),
+  }, opts.open)
 }
 
 /** Parse the current hash query. Null when there's no query; unknown keys are ignored. */

@@ -1,5 +1,15 @@
 import { deleteJson, getJson, patchJson, postJson, toQueryString, unwrapList } from './http'
-import type { ParsedSmsTransaction, PaginatedResponse, SmsApiKey, SmsMessage } from '../types/domain'
+import type { ParsedSmsTransaction, PaginatedResponse, SmsApiKey, SmsMessage, SmsSettings } from '../types/domain'
+
+export type SmsBulkApproveResult = {
+  eligible?: number
+  transactions?: number
+  balances?: number
+  approved?: number
+  skipped_duplicates?: number
+  skipped_incomplete?: number
+  errors?: { id: number; error: string }[]
+}
 
 export type SmsApprovalOverrides = Partial<ParsedSmsTransaction>
 
@@ -10,6 +20,9 @@ export type SmsMessageListParams = {
   sender?: string
   device_id?: string
   category?: string
+  kind?: string
+  ready?: boolean
+  auto_approved?: boolean
   search?: string
   ordering?: string
   received_after?: string
@@ -74,7 +87,16 @@ export const smsApi = {
 
   /** Re-read every pending message (amount, direction, account, balance) with the current rules. */
   rereadAllPending: () =>
-    postJson<{ updated: number; ready: number }>('/api/sms-messages/reapply-rules/', { all_pending: true }),
+    postJson<{ updated: number; ready: number; drafts?: number; duplicates?: number }>('/api/sms-messages/reapply-rules/', { all_pending: true }),
+
+  bulkApprove: (payload: { ids?: number[]; all_ready?: boolean; dry_run?: boolean }) =>
+    postJson<SmsBulkApproveResult>('/api/sms-messages/bulk-approve/', payload),
+
+  getSettings: (householdId: number) =>
+    getJson<SmsSettings>(`/api/sms-settings/?${toQueryString({ household: householdId })}`),
+
+  updateSettings: (data: Partial<SmsSettings>) =>
+    patchJson<SmsSettings>('/api/sms-settings/', data),
 
   /**
    * Export messages as a JSON blob URL. Pass ids to export selected rows only,

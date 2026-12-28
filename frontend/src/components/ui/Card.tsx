@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import { Children, type ReactNode } from 'react'
 import { cn } from '../../lib/cn'
 import { SectionHeader } from './SectionHeader'
 
@@ -7,7 +7,7 @@ type Props = {
   subtitle?: ReactNode
   /** Right side of the card header — a SectionLink or a small control. */
   actions?: ReactNode
-  children: ReactNode
+  children?: ReactNode
   className?: string
   /** No body padding: for a DataTable or a list that runs edge to edge. */
   flush?: boolean
@@ -23,8 +23,9 @@ type Props = {
  * tinted background — show state with a <Badge> or icon inside the card instead.
  */
 export function Card({ title, subtitle, actions, children, className, flush, as: Tag = 'section' }: Props) {
+  const hasBody = Children.toArray(children).length > 0
   const header = (title || actions) && (
-    <div className={cn(flush ? 'px-4 pt-4 md:px-6 md:pt-6' : '', 'mb-4')}>
+    <div className={cn(flush ? 'px-4 pt-4 md:px-6 md:pt-6' : '', hasBody ? 'mb-4' : (flush ? 'pb-4 md:pb-6' : ''))}>
       <SectionHeader title={title ?? ''} subtitle={subtitle} action={actions} />
     </div>
   )

@@ -225,3 +225,145 @@ class SmsBalanceVsDailyCopyTests(TestCase):
         )
         process_message(msg, [])
         self.assertFalse(ValuationSnapshot.objects.filter(account=self.hdfc, notes__startswith='From SMS').exists())
+
+
+class SmsAutomationAndPendingTransactionTests(TestCase):
+    def setUp(self):
+        from django.contrib.auth import get_user_model
+        from rest_framework.test import APIClient
+        from core.models import UserProfile
+        from sms_ingestion.models import SmsApiKey
+
+        self.household = Household.objects.create(name='Auto Family')
+        self.member = Member.objects.create(household=self.household, full_name='Aarav Rao')
+        self.bank = Account.objects.create(
+            household=self.household, name='Aarav HDFC (8196)', account_type='bank',
+            institution_name='HDFC Bank', primary_member=self.member,
+        )
+        self.api_key = SmsApiKey.objects.create(household=self.household, label='Phone')
+        self.user = get_user_model().objects.create_user(username='auto-admin', password='x')
+        UserProfile.objects.create(user=self.user, household=self.household, role='admin', status='approved')
+        self.client = APIClient()
+        self.client.force_authenticate(user=self.user)
+
+    def _ingest(self, body, sender='AD-HDFCBK-S', ts='2026-10-05T10:00:00Z'):
+        from rest_framework.test import APIClient
+        device = APIClient()
+        device.credentials(HTTP_AUTHORIZATION=f'Bearer {self.api_key.token}')
+        return device.post('/api/sms/ingest', {'sender': sender, 'body': body, 'timestamp': ts}, format='json')
+
+    def test_ingest_creates_pending_transaction_without_touching_ledger(self):
+        from ledger.models import PendingTransaction, Transaction
+        resp = self._ingest('Sent Rs.450.00\nFrom HDFC Bank A/C *8196\nTo ZOMATO\nOn 05/10/26\nRef 998877665544')
+        self.assertEqual(resp.status_code, 201, resp.data)
+        self.assertEqual(resp.data['status'], 'pending')
+        self.assertEqual(Transaction.objects.count(), 0)
+        pending = PendingTransaction.objects.get(sms_message_id=resp.data['id'])
+        self.assertEqual((pending.amount, pending.account_id, pending.direction, pending.is_ready),
+                         (Decimal('450.00'), self.bank.id, 'outflow', True))
+        self.assertEqual(resp.data['pending_transaction_id'], pending.pk)
+
+    def test_two_way_approve_from_pending_transaction_syncs_sms(self):
+        from ledger.models import PendingTransaction, Transaction
+        resp = self._ingest('Sent Rs.250.00\nFrom HDFC Bank A/C *8196\nTo CAFE\nOn 05/10/26\nRef 112233445566')
+        pending_id = resp.data['pending_transaction_id']
+
+        # Edit draft before approving
+        patch = self.client.patch(f'/api/pending-transactions/{pending_id}/',
+                                  {'spend_category': 'food', 'amount': '260.00'}, format='json')
+        self.assertEqual(patch.status_code, 200, patch.data)
+        self.assertTrue(patch.data['user_edited'])
+
+        # Re-read rules must NOT clobber user_edited draft
+        reapply = self.client.post('/api/sms-messages/reapply-rules/', {'ids': [resp.data['id']]}, format='json')
+        self.assertEqual(reapply.status_code, 200)
+        self.assertEqual(PendingTransaction.objects.get(pk=pending_id).amount, Decimal('260.00'))
+
+        # Approve from PendingTransaction side
+        app = self.client.post(f'/api/pending-transactions/{pending_id}/approve/', {}, format='json')
+        self.assertEqual(app.status_code, 200, app.data)
+        tx = Transaction.objects.get(pk=app.data['transaction_id'])
+        self.assertEqual((tx.amount, tx.spend_category, tx.idempotency_key), (Decimal('260.00'), 'food', f'sms:{resp.data["id"]}'))
+
+        msg = SmsMessage.objects.get(pk=resp.data['id'])
+        self.assertEqual((msg.status, msg.imported_transaction_id, msg.imported_target_type),
+                         ('approved', tx.pk, 'transaction'))
+
+    def test_two_way_reject_from_sms_syncs_pending_transaction(self):
+        from ledger.models import PendingTransaction
+        resp = self._ingest('Sent Rs.99.00\nFrom HDFC Bank A/C *8196\nTo TEST SHOP\nOn 05/10/26\nRef 556677889900')
+        rej = self.client.post(f'/api/sms-messages/{resp.data["id"]}/reject/', {}, format='json')
+        self.assertEqual(rej.status_code, 200)
+        self.assertEqual(PendingTransaction.objects.get(pk=resp.data['pending_transaction_id']).status, 'rejected')
+
+    def test_fetch_from_waiting_sms_backfills_only_transactions(self):
+        from ledger.models import PendingTransaction
+        tx_sms = SmsMessage.objects.create(
+            household=self.household, sender='AD-HDFCBK-S', received_at=datetime(2026, 10, 4, tzinfo=timezone.utc),
+            body='Sent Rs.120.00\nFrom HDFC Bank A/C *8196\nTo BAKERY\nOn 04/10/26\nRef 223344556677', raw_payload={},
+        )
+        SmsMessage.objects.create(
+            household=self.household, sender='AD-HDFCBK-S', received_at=datetime(2026, 10, 4, tzinfo=timezone.utc),
+            body='Your OTP is 123456 for login.', raw_payload={},
+        )
+        res = self.client.post('/api/pending-transactions/fetch-from-sms/', {}, format='json')
+        self.assertEqual(res.status_code, 200, res.data)
+        self.assertEqual((res.data['created'], res.data['skipped_non_tx']), (1, 1))
+        self.assertTrue(PendingTransaction.objects.filter(sms_message=tx_sms).exists())
+
+    def test_merchant_category_learning_and_duplicate_block_auto_approve(self):
+        from ledger.models import Transaction
+        from sms_ingestion.models import SmsSettings
+        Transaction.objects.create(
+            household=self.household, account=self.bank, tx_date=date(2026, 10, 1),
+            amount=Decimal('500.00'), direction='outflow', transaction_type='withdrawal',
+            classification='spend', spend_category='food', description='SWIGGY',
+        )
+        settings = SmsSettings.objects.create(household=self.household, auto_approve_transactions=True, auto_approve_balances=True)
+
+        # Fresh Swiggy spend -> learns 'food' and auto-approves
+        r1 = self._ingest('Sent Rs.310.00\nFrom HDFC Bank A/C *8196\nTo SWIGGY\nOn 05/10/26\nRef 887766554433')
+        self.assertEqual((r1.data['status'], r1.data['auto_approved'], r1.data['imported_target_type']),
+                         ('approved', True, 'transaction'))
+        self.assertEqual(Transaction.objects.get(pk=r1.data['imported_transaction_id']).spend_category, 'food')
+
+        # Duplicate within +/- 1 day -> blocked from auto-approval, flagged
+        r2 = self._ingest('Sent Rs.500.00\nFrom HDFC Bank A/C *8196\nTo SWIGGY\nOn 02/10/26\nRef 111122223333',
+                          ts='2026-10-02T10:00:00Z')
+        self.assertEqual(r2.data['status'], 'pending')
+        self.assertIsNotNone(r2.data['duplicate_transaction_id'])
+
+        # Balance-only SMS -> auto-approves with target_type=balance_snapshot
+        r3 = self._ingest('Available Bal in HDFC Bank A/c XX8196 as on yesterday:04-OCT-26 is INR 50,000.00.',
+                          ts='2026-10-05T08:00:00Z')
+        self.assertEqual((r3.data['status'], r3.data['auto_approved'], r3.data['imported_target_type']),
+                         ('approved', True, 'balance_snapshot'))
+
+        # MF purchase -> never auto-approved
+        r4 = self._ingest('Kotak Mutual Fund has received Rs 100.00 from your A/c 8196 via NEFT on 05-Oct-2026 09:04:06. Ref no. FBBT99',
+                          ts='2026-10-05T09:05:00Z')
+        self.assertEqual(r4.data['status'], 'pending')
+        settings.refresh_from_db()
+
+    def test_settings_endpoint_and_bulk_approve(self):
+        # Defaults to off
+        get_res = self.client.get(f'/api/sms-settings/?household={self.household.id}')
+        self.assertEqual(get_res.status_code, 200)
+        self.assertFalse(get_res.data['auto_approve_transactions'])
+        patch_res = self.client.patch('/api/sms-settings/', {'auto_approve_balances': True}, format='json')
+        self.assertTrue(patch_res.data['auto_approve_balances'])
+
+        self._ingest('Sent Rs.150.00\nFrom HDFC Bank A/C *8196\nTo METRO\nOn 05/10/26\nRef 776655443322')
+        dry = self.client.post('/api/pending-transactions/bulk-approve/', {'all_ready': True, 'dry_run': True}, format='json')
+        self.assertEqual(dry.data['eligible'], 1)
+        live = self.client.post('/api/pending-transactions/bulk-approve/', {'all_ready': True}, format='json')
+        self.assertEqual(live.data['approved'], 1)
+
+    def test_per_rule_auto_approve(self):
+        SmsRule.objects.create(
+            household=self.household, name='Auto HDFC Coffee', is_active=True, auto_approve=True,
+            conditions={'field': 'body', 'op': 'contains', 'value': 'STARBUCKS'},
+            spend_category='food',
+        )
+        res = self._ingest('Sent Rs.420.00\nFrom HDFC Bank A/C *8196\nTo STARBUCKS\nOn 05/10/26\nRef 445566778899')
+        self.assertEqual((res.data['status'], res.data['auto_approved']), ('approved', True))

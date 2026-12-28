@@ -23,4 +23,6 @@ export const queryKeys = {
   // Under the dashboard key, so refreshDashboard() refreshes member figures too.
   memberHoldings: (householdId: number, asOf: string, memberId: number) =>
     ['dashboard', householdId, asOf, 'member', memberId] as const,
+  analyticsFacts: (householdId: number, asOf: string) =>
+    ['dashboard', householdId, asOf, 'analytics-facts'] as const,
 }

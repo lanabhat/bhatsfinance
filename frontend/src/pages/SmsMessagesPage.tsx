@@ -3,13 +3,20 @@ import { CoinSpinner } from '../components/common/CoinSpinner'
 import type { SmsMessage } from '../types/domain'
 import type { DeleteEntity } from '../hooks/useDeleteConfig'
 import { smsApi } from '../api/smsApi'
+import { pendingTransactionApi } from '../api/pendingTransactionApi'
 import { Tabs } from '../components/ui/Tabs'
 import { Badge } from '../components/ui/Badge'
 import { Button } from '../components/ui/Button'
 import { Drawer } from '../components/ui/Drawer'
+import { Amount } from '../components/ui/Amount'
+import { Notice } from '../components/ui/Notice'
+import { Sheet } from '../components/ui/Sheet'
 import { DeleteButton } from '../components/common/DeleteButton'
 import { normalizeApiError } from '../hooks/errorUtils'
+import { accountsLink, ledgerLink } from '../lib/deepLinks'
+import { fmtCount } from '../lib/fmt'
 import { openReview } from '../components/sms/reviewQueue'
+import type { SmsSettings } from '../types/domain'
 
 type Props = {
   householdId: number
@@ -17,7 +24,7 @@ type Props = {
 }
 
 type CategoryFilter = 'all' | 'transaction' | 'otp' | 'sip_reminder' | 'promotion' | 'alert'
-type StatusFilter = 'pending' | 'approved' | 'rejected' | 'all'
+type StatusFilter = 'pending' | 'ready' | 'approved' | 'rejected' | 'all'
 
 const CATEGORY_TABS: { key: CategoryFilter; label: string }[] = [
   { key: 'all', label: 'All' },
@@ -30,6 +37,7 @@ const CATEGORY_TABS: { key: CategoryFilter; label: string }[] = [
 
 const STATUS_TABS: { key: StatusFilter; label: string }[] = [
   { key: 'pending', label: 'Pending' },
+  { key: 'ready', label: 'Ready' },
   { key: 'approved', label: 'Approved' },
   { key: 'rejected', label: 'Rejected' },
   { key: 'all', label: 'All' },
@@ -86,13 +94,18 @@ export function SmsMessagesPage({ householdId, canDelete }: Props) {
   const [confirmingDeleteAll, setConfirmingDeleteAll] = useState(false)
   const [bulkBusy, setBulkBusy] = useState(false)
   const [reapplyResult, setReapplyResult] = useState<string>('')
+  const [settingsOpen, setSettingsOpen] = useState(false)
+  const [smsSettings, setSmsSettings] = useState<SmsSettings>({ auto_approve_transactions: false, auto_approve_balances: false })
+  const [settingsBusy, setSettingsBusy] = useState(false)
+  const [confirmApproveAll, setConfirmApproveAll] = useState<{ eligible: number; transactions: number; balances: number } | null>(null)
   const [importResult, setImportResult] = useState<{ created: number; skipped: number; errors: unknown[] } | null>(null)
   const [importing, setImporting] = useState(false)
   const importFileRef = useRef<HTMLInputElement>(null)
   const selectedSwipe = useRef<number | null>(null)
 
   const filters = {
-    status: statusFilter,
+    status: statusFilter === 'ready' ? 'pending' : statusFilter,
+    ready: statusFilter === 'ready' ? true : undefined,
     category: categoryFilter === 'all' ? undefined : categoryFilter,
     search: search || undefined,
     sender: sender.trim() || undefined,
@@ -277,12 +290,81 @@ export function SmsMessagesPage({ householdId, canDelete }: Props) {
     setBulkBusy(true)
     try {
       const res = await smsApi.rereadAllPending()
-      setReapplyResult(`Re-read ${res.updated} pending message${res.updated === 1 ? '' : 's'} — ${res.ready} ready to approve`)
+      setReapplyResult(`Re-read ${fmtCount(res.updated)} pending — ${fmtCount(res.ready)} ready${res.drafts ? `, ${fmtCount(res.drafts)} drafts` : ''}${res.duplicates ? `, ${fmtCount(res.duplicates)} duplicates` : ''}`)
       load()
     } catch (e) {
       setError(normalizeApiError(e))
     } finally {
       setBulkBusy(false)
+    }
+  }
+
+  const fetchDraftTransactions = async () => {
+    setReapplyResult('')
+    setBulkBusy(true)
+    try {
+      const res = await pendingTransactionApi.fetchFromSms(false)
+      setReapplyResult(`Fetched ${fmtCount(res.created)} draft transaction${res.created === 1 ? '' : 's'} from ${fmtCount(res.scanned)} waiting SMS (${fmtCount(res.ready)} ready, ${fmtCount(res.skipped_non_tx)} non-tx)`)
+      load()
+    } catch (e) {
+      setError(normalizeApiError(e))
+    } finally {
+      setBulkBusy(false)
+    }
+  }
+
+  const openApproveAll = async () => {
+    setError('')
+    setBulkBusy(true)
+    try {
+      const preview = await smsApi.bulkApprove({ all_ready: true, dry_run: true })
+      setConfirmApproveAll({
+        eligible: preview.eligible ?? 0,
+        transactions: preview.transactions ?? 0,
+        balances: preview.balances ?? 0,
+      })
+    } catch (e) {
+      setError(normalizeApiError(e))
+    } finally {
+      setBulkBusy(false)
+    }
+  }
+
+  const runApproveAll = async () => {
+    setError('')
+    setBulkBusy(true)
+    try {
+      const res = await smsApi.bulkApprove({ all_ready: true })
+      setConfirmApproveAll(null)
+      setReapplyResult(
+        `Approved ${fmtCount(res.approved ?? 0)}` +
+        ((res.skipped_duplicates ?? 0) > 0 ? `, skipped ${fmtCount(res.skipped_duplicates ?? 0)} duplicate${res.skipped_duplicates === 1 ? '' : 's'}` : ''),
+      )
+      load()
+    } catch (e) {
+      setError(normalizeApiError(e))
+    } finally {
+      setBulkBusy(false)
+    }
+  }
+
+  const openAutomationSettings = async () => {
+    setSettingsOpen(true)
+    try {
+      const data = await smsApi.getSettings(householdId)
+      setSmsSettings(data)
+    } catch { /* keep defaults */ }
+  }
+
+  const toggleSetting = async (field: 'auto_approve_transactions' | 'auto_approve_balances', value: boolean) => {
+    setSettingsBusy(true)
+    try {
+      const updated = await smsApi.updateSettings({ [field]: value })
+      setSmsSettings(updated)
+    } catch (e) {
+      setError(normalizeApiError(e))
+    } finally {
+      setSettingsBusy(false)
     }
   }
 
@@ -436,6 +518,28 @@ export function SmsMessagesPage({ householdId, canDelete }: Props) {
         </div>
       </details>
 
+      {confirmApproveAll && (
+        <Notice
+          tone="info"
+          title={confirmApproveAll.eligible > 0
+            ? `Approve ${fmtCount(confirmApproveAll.eligible)} ready SMS?`
+            : 'No ready SMS to approve'}
+          action={(
+            <div className="flex items-center gap-2">
+              <Button size="sm" variant="secondary" onClick={() => setConfirmApproveAll(null)}>Close</Button>
+              {confirmApproveAll.eligible > 0 && (
+                <Button size="sm" variant="primary" loading={bulkBusy} onClick={() => void runApproveAll()}>
+                  Confirm approve
+                </Button>
+              )}
+            </div>
+          )}
+        >
+          {confirmApproveAll.eligible > 0
+            ? `${fmtCount(confirmApproveAll.transactions)} transaction${confirmApproveAll.transactions === 1 ? '' : 's'} and ${fmtCount(confirmApproveAll.balances)} balance update${confirmApproveAll.balances === 1 ? '' : 's'}. Duplicates, transfers and investment debits are skipped.`
+            : 'Check Pending for items needing an account, duplicate review, or fund selection.'}
+        </Notice>
+      )}
       {error && <p className="text-sm text-rose-600 dark:text-rose-400">{error}</p>}
       {importResult && (
         <div className={`rounded-xl border px-4 py-3 text-sm ${importResult.errors.length > 0 ? 'border-amber-200 bg-amber-50 dark:bg-amber-900/15' : 'border-green-200 bg-green-50 dark:bg-green-900/15'}`}>
@@ -453,8 +557,19 @@ export function SmsMessagesPage({ householdId, canDelete }: Props) {
           <p className="text-xs text-[var(--text-muted)]">
             {count === 0 ? 'No messages' : `${(page - 1) * pageSize + 1}–${Math.min(page * pageSize, count)} of ${count}`}
           </p>
-          <div className="flex items-center gap-2">
-            {checked.size === 0 && reapplyResult && <span className="text-xs text-emerald-600 dark:text-emerald-400">{reapplyResult}</span>}
+          <div className="flex flex-wrap items-center justify-end gap-2">
+            {checked.size === 0 && reapplyResult && <span className="text-xs text-success">{reapplyResult}</span>}
+            <Button size="sm" variant="secondary" loading={bulkBusy} onClick={() => void fetchDraftTransactions()}
+              title="Create editable draft transactions in Transactions -> Pending review from all waiting SMS">
+              Fetch drafts
+            </Button>
+            <Button size="sm" variant="primary" loading={bulkBusy} onClick={() => void openApproveAll()}
+              title="Approve all ready non-duplicate transactions and recorded balance SMS">
+              Approve all ready
+            </Button>
+            <Button size="sm" variant="secondary" onClick={() => void openAutomationSettings()}>
+              Automation
+            </Button>
             <Button size="sm" variant="secondary" loading={bulkBusy} onClick={() => void rereadAllPending()}
               title="Read amount, debit/credit, account and balance from every pending message again">
               Re-read all pending
@@ -563,8 +678,41 @@ export function SmsMessagesPage({ householdId, canDelete }: Props) {
                     </td>
                     <td className="px-3 py-3 min-w-0">
                       <p className="line-clamp-2 break-words text-[var(--text-2)]">{msg.body}</p>
-                      <div className="mt-1 flex items-center gap-1.5">
+                      {(msg.parsed_tx?.amount || msg.detected_account_name || msg.imported_transaction_id || msg.pending_transaction_id) && (
+                        <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-ink-muted">
+                          {msg.parsed_tx?.amount && (
+                            <Amount
+                              value={msg.parsed_tx.direction === 'outflow' ? -Number(msg.parsed_tx.amount) : Number(msg.parsed_tx.amount)}
+                              signed={Boolean(msg.parsed_tx.direction)}
+                              tone={msg.parsed_tx.direction === 'inflow' ? 'credit' : msg.parsed_tx.direction === 'outflow' ? 'debit' : 'default'}
+                              className="font-medium"
+                            />
+                          )}
+                          {msg.detected_account_name && <span>{msg.detected_account_name}</span>}
+                          {msg.parsed_tx?.spend_category && <span>{msg.parsed_tx.spend_category}</span>}
+                          {msg.pending_transaction_id && msg.status === 'pending' && (
+                            <a href={ledgerLink({ tab: 'pending', open: msg.pending_transaction_id })} onClick={(e) => e.stopPropagation()} className="text-accent hover:underline">
+                              Draft #{msg.pending_transaction_id}
+                            </a>
+                          )}
+                          {msg.status === 'approved' && msg.imported_transaction_id && msg.imported_target_type === 'balance_snapshot' && msg.parsed_tx?.account && (
+                            <a href={accountsLink({}, Number(msg.parsed_tx.account))} onClick={(e) => e.stopPropagation()} className="text-accent hover:underline">
+                              Balance #{msg.imported_transaction_id}
+                            </a>
+                          )}
+                          {msg.status === 'approved' && msg.imported_transaction_id && msg.imported_target_type !== 'balance_snapshot' && (
+                            <a href={ledgerLink({ open: msg.imported_transaction_id })} onClick={(e) => e.stopPropagation()} className="text-accent hover:underline">
+                              Tx #{msg.imported_transaction_id}
+                            </a>
+                          )}
+                        </div>
+                      )}
+                      <div className="mt-1 flex flex-wrap items-center gap-1.5">
                         <Badge label={msg.status} color={STATUS_COLOR[msg.status]} />
+                        {msg.auto_approved && <Badge tone="info">Auto-approved</Badge>}
+                        {msg.ready_to_approve && <Badge tone="success">Ready</Badge>}
+                        {msg.duplicate_transaction_id && msg.status === 'pending' && <Badge tone="warning">Duplicate?</Badge>}
+                        {msg.imported_target_type === 'balance_snapshot' && <Badge tone="neutral">Balance saved</Badge>}
                       </div>
                     </td>
                     <td className="px-3 py-2.5">
@@ -640,7 +788,23 @@ export function SmsMessagesPage({ householdId, canDelete }: Props) {
                     {formatDateTime(msg.received_at)}{msg.device_id && ` · 📱 ${msg.device_id}`}
                   </p>
                   <p className="mt-2 text-sm text-[var(--text-2)] line-clamp-3 leading-relaxed">{msg.body}</p>
+                  {(msg.parsed_tx?.amount || msg.detected_account_name) && (
+                    <div className="mt-2 flex flex-wrap items-center gap-2 text-xs text-ink-muted">
+                      {msg.parsed_tx?.amount && (
+                        <Amount
+                          value={msg.parsed_tx.direction === 'outflow' ? -Number(msg.parsed_tx.amount) : Number(msg.parsed_tx.amount)}
+                          signed={Boolean(msg.parsed_tx.direction)}
+                          tone={msg.parsed_tx.direction === 'inflow' ? 'credit' : msg.parsed_tx.direction === 'outflow' ? 'debit' : 'default'}
+                          className="font-medium"
+                        />
+                      )}
+                      {msg.detected_account_name && <span>{msg.detected_account_name}</span>}
+                    </div>
+                  )}
                   <div className="mt-2 flex flex-wrap gap-1">
+                    {msg.auto_approved && <Badge tone="info">Auto-approved</Badge>}
+                    {msg.ready_to_approve && <Badge tone="success">Ready</Badge>}
+                    {msg.duplicate_transaction_id && msg.status === 'pending' && <Badge tone="warning">Duplicate?</Badge>}
                     {msg.categories.length === 0
                       ? <Badge label="Uncategorised" color="slate" />
                       : msg.categories.map((cat) => (
@@ -758,10 +922,39 @@ export function SmsMessagesPage({ householdId, canDelete }: Props) {
                 )}
               </div>
             )}
+            {selected.duplicate_transaction_id && selected.status === 'pending' && (
+              <Notice
+                tone="warning"
+                title={`Possible duplicate of transaction #${selected.duplicate_transaction_id}`}
+                action={<a href={ledgerLink({ open: selected.duplicate_transaction_id })} className="text-xs font-medium text-accent hover:underline">Inspect</a>}
+              />
+            )}
+            {selected.pending_transaction_id && selected.status === 'pending' && (
+              <div>
+                <span className="text-xs font-medium uppercase tracking-wide text-[var(--text-muted)]">Draft transaction</span>
+                <p className="mt-0.5">
+                  <a href={ledgerLink({ tab: 'pending', open: selected.pending_transaction_id })} className="text-accent hover:underline">
+                    Open draft #{selected.pending_transaction_id} in Transactions →
+                  </a>
+                </p>
+              </div>
+            )}
             {selected.imported_transaction_id && (
               <div>
-                <span className="text-xs font-medium uppercase tracking-wide text-[var(--text-muted)]">Imported transaction</span>
-                <p className="mt-0.5 text-[var(--text-2)]">#{selected.imported_transaction_id}</p>
+                <span className="text-xs font-medium uppercase tracking-wide text-[var(--text-muted)]">
+                  {selected.imported_target_type === 'balance_snapshot' ? 'Balance snapshot' : 'Imported transaction'}
+                </span>
+                <p className="mt-0.5 text-[var(--text-2)]">
+                  {selected.imported_target_type === 'balance_snapshot' && selected.parsed_tx?.account ? (
+                    <a href={accountsLink({}, Number(selected.parsed_tx.account))} className="text-accent hover:underline">
+                      Snapshot #{selected.imported_transaction_id} · View account →
+                    </a>
+                  ) : (
+                    <a href={ledgerLink({ open: selected.imported_transaction_id })} className="text-accent hover:underline">
+                      Tx #{selected.imported_transaction_id} · View in Transactions →
+                    </a>
+                  )}
+                </p>
               </div>
             )}
             <div>
@@ -783,6 +976,43 @@ export function SmsMessagesPage({ householdId, canDelete }: Props) {
           </div>
         )}
       </Drawer>
+
+      {settingsOpen && (
+        <Sheet title="SMS automation" subtitle="Off by default — nothing is posted silently unless enabled." onClose={() => setSettingsOpen(false)}>
+          <div className="grid gap-4">
+            <label className="flex items-start gap-3 text-sm text-ink-2">
+              <input
+                type="checkbox"
+                checked={smsSettings.auto_approve_transactions}
+                disabled={settingsBusy}
+                onChange={(e) => void toggleSetting('auto_approve_transactions', e.target.checked)}
+                className="mt-1"
+              />
+              <span>
+                <span className="block font-medium text-ink">Auto-approve high-confidence transactions</span>
+                <span className="block text-xs text-ink-muted">
+                  Automatically promotes debit, credit, card spend and card refund SMS when amount, direction and account are known with no duplicate match. Transfers and investment debits stay pending.
+                </span>
+              </span>
+            </label>
+            <label className="flex items-start gap-3 text-sm text-ink-2">
+              <input
+                type="checkbox"
+                checked={smsSettings.auto_approve_balances}
+                disabled={settingsBusy}
+                onChange={(e) => void toggleSetting('auto_approve_balances', e.target.checked)}
+                className="mt-1"
+              />
+              <span>
+                <span className="block font-medium text-ink">Auto-approve balance-only SMS</span>
+                <span className="block text-xs text-ink-muted">
+                  Marks balance update alerts approved once their balance snapshot has been saved.
+                </span>
+              </span>
+            </label>
+          </div>
+        </Sheet>
+      )}
 
     </div>
   )

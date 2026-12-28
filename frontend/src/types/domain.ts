@@ -105,6 +105,12 @@ export type ParsedSmsTransaction = {
   tags?: number[]
 }
 
+export type SmsSettings = {
+  auto_approve_transactions: boolean
+  auto_approve_balances: boolean
+  updated_at?: string
+}
+
 export type SmsMessage = {
   id: number
   household: number
@@ -118,8 +124,59 @@ export type SmsMessage = {
   confidence: number | null
   parsed_tx: ParsedSmsTransaction
   imported_transaction_id: number | null
+  imported_target_type?: '' | 'transaction' | 'balance_snapshot'
+  auto_approved?: boolean
+  detected_account_name?: string
+  detected_member_name?: string
+  duplicate_transaction_id?: number | null
+  pending_transaction_id?: number | null
+  pending_transaction_status?: string
+  ready_to_approve?: boolean
   created_at: string
   categories: string[]
+}
+
+export type PendingTransaction = {
+  id: number
+  household: number
+  source: 'sms' | 'gmail' | 'manual'
+  status: 'pending' | 'approved' | 'rejected'
+  auto_approved: boolean
+  user_edited: boolean
+  sms_message: number | null
+  sms_sender: string
+  sms_body: string
+  sms_received_at: string | null
+  approved_transaction: number | null
+  duplicate_transaction_id: number | null
+  is_ready: boolean
+  member: number | null
+  member_name: string
+  account: number | null
+  account_name: string
+  instrument: number | null
+  instrument_name: string
+  tx_date: string | null
+  amount: string | null
+  quantity: string | null
+  fees: string
+  taxes: string
+  currency: string
+  direction: 'inflow' | 'outflow' | ''
+  transaction_type: string
+  classification: TransactionClassification
+  spend_category: string
+  description: string
+  external_reference: string
+  notes: string
+  affects_balance: boolean
+  tags: number[]
+  kind: string
+  confidence: number | null
+  account_hint: string
+  raw_summary: string
+  created_at: string
+  updated_at: string
 }
 
 export type UnmappedExpenseInfo = {

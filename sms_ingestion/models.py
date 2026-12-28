@@ -30,6 +30,26 @@ class SmsApiKey(TimeStampedModel):
         return f'{self.label or "SMS device"} ({self.household.name})'
 
 
+class SmsSettings(TimeStampedModel):
+    """Per-household automation switches for SMS ingestion. Both default to off
+    so no transaction is silently posted to the ledger unless the user opts in."""
+    household = models.OneToOneField('core.Household', on_delete=models.CASCADE, related_name='sms_settings')
+    auto_approve_transactions = models.BooleanField(
+        default=False,
+        help_text='Automatically approve high-confidence debit/credit/card spend/refund SMS when no duplicate transaction exists.',
+    )
+    auto_approve_balances = models.BooleanField(
+        default=False,
+        help_text='Automatically approve balance-only SMS once their balance snapshot is saved.',
+    )
+
+    class Meta:
+        verbose_name_plural = 'SMS settings'
+
+    def __str__(self) -> str:
+        return f'SMS settings ({self.household.name})'
+
+
 class SmsRule(TimeStampedModel):
     """
     User-defined rule that matches incoming SMS messages and pre-populates
@@ -58,6 +78,10 @@ class SmsRule(TimeStampedModel):
     merchant_regex = models.CharField(max_length=300, blank=True)
     reference_regex = models.CharField(max_length=300, blank=True)
     notes_regex = models.CharField(max_length=300, blank=True)
+    auto_approve = models.BooleanField(
+        default=False,
+        help_text='Automatically approve matching high-confidence SMS when no duplicate transaction exists.',
+    )
 
     class Meta:
         ordering = ['priority', 'created_at']
@@ -141,6 +165,14 @@ class SmsMessage(TimeStampedModel):
         (STATUS_REJECTED, 'Rejected'),
     ]
 
+    TARGET_TRANSACTION = 'transaction'
+    TARGET_BALANCE = 'balance_snapshot'
+    TARGET_CHOICES = [
+        ('', 'None'),
+        (TARGET_TRANSACTION, 'Transaction'),
+        (TARGET_BALANCE, 'Balance Snapshot'),
+    ]
+
     household = models.ForeignKey('core.Household', on_delete=models.CASCADE, related_name='sms_messages')
     api_key = models.ForeignKey(SmsApiKey, on_delete=models.SET_NULL, null=True, blank=True, related_name='messages')
 
@@ -166,6 +198,8 @@ class SmsMessage(TimeStampedModel):
     template_key = models.CharField(max_length=60, blank=True)
     confidence = models.FloatField(null=True, blank=True)
     imported_transaction_id = models.IntegerField(null=True, blank=True)
+    imported_target_type = models.CharField(max_length=20, blank=True, default='', choices=TARGET_CHOICES)
+    auto_approved = models.BooleanField(default=False)
 
     class Meta:
         unique_together = ('household', 'sender', 'received_at', 'body', 'device_id')

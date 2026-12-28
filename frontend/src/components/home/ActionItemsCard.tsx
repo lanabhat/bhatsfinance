@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useState } from 'react'
 import type { ReactNode } from 'react'
-import { CalendarClock, CheckCircle2, ClipboardCheck, Coins, Link2, Mail, MessageSquare, Repeat, ShieldAlert, Umbrella } from 'lucide-react'
+import { CalendarClock, CheckCircle2, ChevronDown, ClipboardCheck, Coins, Link2, Mail, MessageSquare, Repeat, ShieldAlert, Umbrella } from 'lucide-react'
 import { getJson, toQueryString } from '../../api/http'
 import { useAuth } from '../../context/AuthContext'
+import { cn } from '../../lib/cn'
 import { fmtCount } from '../../lib/fmt'
 import { FundMatchSheet } from '../allocation/FundMatchSheet'
 import { Amount } from '../ui/Amount'
@@ -56,6 +57,16 @@ type Row = {
 
 type SheetKey = 'maturing' | 'coupons' | 'sips' | 'rds' | 'premiums' | 'renewals' | 'funds' | null
 
+const COLLAPSED_STORAGE_KEY = 'hw_action_items_collapsed'
+
+function loadCollapsed(): boolean {
+  try { return localStorage.getItem(COLLAPSED_STORAGE_KEY) === 'true' } catch { return false }
+}
+
+function saveCollapsed(value: boolean) {
+  try { localStorage.setItem(COLLAPSED_STORAGE_KEY, String(value)) } catch { /* not persisted */ }
+}
+
 const sum = <T,>(xs: T[], get: (x: T) => string | null | undefined) => xs.reduce((s, x) => s + parseFloat(get(x) || '0'), 0)
 
 /**
@@ -67,6 +78,15 @@ export function ActionItemsCard(p: Props) {
   const { canWrite } = useAuth()
   const [counts, setCounts] = useState<AttentionCounts | null>(null)
   const [open, setOpen] = useState<SheetKey>(null)
+  const [collapsed, setCollapsed] = useState<boolean>(loadCollapsed)
+
+  const toggleCollapsed = () => {
+    setCollapsed((prev) => {
+      const next = !prev
+      saveCollapsed(next)
+      return next
+    })
+  }
 
   const loadCounts = useCallback(() => {
     getJson<AttentionCounts>(`/api/attention?${toQueryString({ household_id: p.householdId })}`)
@@ -139,27 +159,57 @@ export function ActionItemsCard(p: Props) {
 
   const refreshAll = async () => { loadCounts(); await p.onChanged() }
   const close = () => setOpen(null)
+  const urgentRows = rows.filter((r) => r.tone === 'danger' || r.tone === 'warning')
+  const urgentCount = urgentRows.reduce((s, r) => s + r.count, 0)
+  const urgentTone: BadgeTone = urgentRows.some((r) => r.tone === 'danger') ? 'danger' : 'warning'
 
   return (
-    <Card title="Action items" subtitle={rows.length ? undefined : 'Nothing needs you right now.'}
-      actions={rows.length ? <Badge tone="neutral">{rows.length}</Badge> : undefined} flush={rows.length > 0}>
-      {rows.length === 0 ? (
-        <EmptyState icon={<CheckCircle2 />} title="You’re all caught up" description="Missed payments, maturities and items to review will show up here." />
-      ) : (
-        <ul className="m-0 list-none divide-y divide-line p-0">
-          {rows.map((r) => (
-            <li key={r.key} className="flex min-w-0 items-start gap-3 px-4 py-3 md:px-6">
-              <span className="mt-1 flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-surface-2 text-ink-muted [&>svg]:h-4 [&>svg]:w-4" aria-hidden>{r.icon}</span>
-              <div className="min-w-0 flex-1">
-                <p className="text-sm text-ink">{r.text}</p>
-                {r.detail && <div className="mt-1 text-sm text-ink-muted">{r.detail}</div>}
-              </div>
-              <Badge tone={r.tone} className="mt-1">{fmtCount(r.count)}</Badge>
-              <Button variant="ghost" size="sm" onClick={r.onReview} className="text-accent">Review</Button>
-            </li>
-          ))}
-        </ul>
-      )}
+    <>
+      <Card
+        title="Action items"
+        subtitle={rows.length ? undefined : 'Nothing needs you right now.'}
+        actions={(
+          <div className="flex items-center gap-2">
+            {collapsed && urgentCount > 0 && (
+              <Badge tone={urgentTone}>{fmtCount(urgentCount)} urgent</Badge>
+            )}
+            {rows.length > 0 && <Badge tone="neutral">{fmtCount(rows.length)}</Badge>}
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={toggleCollapsed}
+              aria-expanded={!collapsed}
+              aria-controls="action-items-body"
+              aria-label={collapsed ? 'Expand action items' : 'Collapse action items'}
+            >
+              <ChevronDown className={cn('h-4 w-4 transition-transform', collapsed && '-rotate-90')} aria-hidden />
+            </Button>
+          </div>
+        )}
+        flush={rows.length > 0 && !collapsed}
+      >
+        {!collapsed && (
+          <div id="action-items-body">
+            {rows.length === 0 ? (
+              <EmptyState icon={<CheckCircle2 />} title="You’re all caught up" description="Missed payments, maturities and items to review will show up here." />
+            ) : (
+              <ul className="m-0 list-none divide-y divide-line p-0">
+                {rows.map((r) => (
+                  <li key={r.key} className="flex min-w-0 items-start gap-3 px-4 py-3 md:px-6">
+                    <span className="mt-1 flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-surface-2 text-ink-muted [&>svg]:h-4 [&>svg]:w-4" aria-hidden>{r.icon}</span>
+                    <div className="min-w-0 flex-1">
+                      <p className="text-sm text-ink">{r.text}</p>
+                      {r.detail && <div className="mt-1 text-sm text-ink-muted">{r.detail}</div>}
+                    </div>
+                    <Badge tone={r.tone} className="mt-1">{fmtCount(r.count)}</Badge>
+                    <Button variant="ghost" size="sm" onClick={r.onReview} className="text-accent">Review</Button>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+        )}
+      </Card>
 
       {open === 'maturing' && (
         <Sheet title="Maturing soon" subtitle={`Next ${p.maturingWindowDays} days`} onClose={close} wide>
@@ -212,6 +262,6 @@ export function ActionItemsCard(p: Props) {
           <FundMatchSheet householdId={p.householdId} onDone={async () => { close(); await refreshAll() }} onCancel={close} />
         </Sheet>
       )}
-    </Card>
+    </>
   )
 }

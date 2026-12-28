@@ -544,7 +544,7 @@ def compute_allocation_facts(household_id: int, as_of: date) -> dict:
     from instruments.models import Account, AssetCategory, Instrument, Investment, MutualFundDetails
 
     members = list(Member.objects.filter(household_id=household_id, is_active=True).order_by('id'))
-    categories = {c.id: c.name for c in AssetCategory.objects.filter(household_id=household_id)}
+    categories = {c.id: c for c in AssetCategory.objects.filter(household_id=household_id)}
 
     household = compute_holdings(household_id, as_of)
     per_member = {m.id: compute_holdings(household_id, as_of, member_id=m.id) for m in members}
@@ -589,9 +589,12 @@ def compute_allocation_facts(household_id: int, as_of: date) -> dict:
             classification = asset_class
             if inst and inst.default_account and inst.default_account.institution_name:
                 provider = inst.default_account.institution_name
+        cat = categories.get(h['asset_category'])
         return {
             'type': _FACT_TYPE_LABELS.get(kind, kind.replace('_', ' ').title()),
-            'category': categories.get(h['asset_category'], 'Uncategorised'),
+            'instrument_type': kind,
+            'category': cat.name if cat else 'Uncategorised',
+            'category_color': cat.color if cat else '',
             'asset_class': asset_class,
             'market_cap': market_cap,
             'classification': classification or '—',
@@ -654,7 +657,9 @@ def compute_allocation_facts(household_id: int, as_of: date) -> dict:
 def _account_fact(member_id, member_name, included, account: dict, balance: Decimal, institutions: dict) -> dict:
     return {
         'member_id': member_id, 'member': member_name, 'included': included,
-        'type': 'Savings & Cash', 'category': 'Savings & Cash', 'asset_class': 'Cash', 'market_cap': '—',
+        'type': 'Savings & Cash', 'instrument_type': 'account_cash',
+        'category': 'Savings & Cash', 'category_color': '',
+        'asset_class': 'Cash', 'market_cap': '—',
         'classification': 'Wallets' if account['account_type'] in ('other', 'cash') else 'Savings',
         'provider': institutions.get(account['account_id']) or '—', 'holding': account['account_name'],
         'value': float(round(balance, 2)), 'invested': float(round(balance, 2)),

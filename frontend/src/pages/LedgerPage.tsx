@@ -1,5 +1,9 @@
 import { Fragment, useEffect, useState } from 'react'
 import { ledgerApi } from '../api/ledgerApi'
+import { pendingTransactionApi } from '../api/pendingTransactionApi'
+import { PendingTransactionsPanel } from '../components/ledger/PendingTransactionsPanel'
+import { Tabs } from '../components/ui/Tabs'
+import { readDeepLink } from '../lib/deepLinks'
 import { getJson } from '../api/http'
 import { tagApi } from '../api/tagApi'
 import { EntityPageLayout } from '../components/common/EntityPageLayout'
@@ -68,6 +72,9 @@ function sourceBadge(source: string) {
 
 function TransactionDetailRow({ t, accountFull, colSpan }: { t: Transaction; accountFull: Account | undefined; colSpan: number }) {
   const gmailMeta = (t.metadata?.gmail as GmailMeta | undefined) ?? null
+  const smsId = typeof t.metadata?.sms_message_id === 'number' ? t.metadata.sms_message_id : null
+  const smsSender = typeof t.metadata?.sms_sender === 'string' ? t.metadata.sms_sender : ''
+  const autoApproved = Boolean(t.metadata?.auto_approved)
   return (
     <tr>
       <td colSpan={colSpan} className="bg-[var(--surface-2)] px-4 py-3 text-xs text-[var(--text-2)]">
@@ -84,7 +91,17 @@ function TransactionDetailRow({ t, accountFull, colSpan }: { t: Transaction; acc
         ) : (
           <table className="w-full border-collapse">
             <tbody>
-              <tr><td className="pr-3 text-[var(--text-muted)]">Source</td><td>{t.source === 'csv' ? 'Imported from CSV' : t.source === 'api' ? 'Imported via Gmail' : 'Manually entered'}</td></tr>
+              <tr>
+                <td className="pr-3 text-[var(--text-muted)]">Source</td>
+                <td>
+                  {smsId ? (
+                    <span>
+                      From SMS{smsSender ? ` (${smsSender})` : ''}{autoApproved ? ' · Auto-approved' : ''}{' '}
+                      <a href={`#/sms/${smsId}`} className="text-accent hover:underline">View SMS →</a>
+                    </span>
+                  ) : t.source === 'csv' ? 'Imported from CSV' : t.source === 'api' ? 'Imported via Gmail' : 'Manually entered'}
+                </td>
+              </tr>
               {accountFull && <tr><td className="pr-3 text-[var(--text-muted)]">Account type</td><td>{ACCOUNT_TYPE_LABELS[accountFull.account_type] ?? accountFull.account_type}{accountFull.institution_name ? ` · ${accountFull.institution_name}` : ''}</td></tr>}
               {t.quantity && <tr><td className="pr-3 text-[var(--text-muted)]">Quantity</td><td>{t.quantity}{t.price_per_unit ? ` @ ₹${t.price_per_unit}` : ''}</td></tr>}
               {(parseFloat(t.fees) > 0 || parseFloat(t.taxes) > 0) && <tr><td className="pr-3 text-[var(--text-muted)]">Fees/Taxes</td><td>₹{t.fees} / ₹{t.taxes}</td></tr>}
@@ -111,6 +128,19 @@ export function LedgerPage({ householdId, memberOptions, accountOptions, instrum
   const [snapshotPrompt, setSnapshotPrompt] = useState(false)
   const [loading, setLoading] = useState(false)
   const [expandedId, setExpandedId] = useState<number | null>(null)
+  const [ledgerTab, setLedgerTab] = useState<'approved' | 'pending'>(() => {
+    const link = readDeepLink(['tab', 'search'])
+    return link?.filters.tab?.[0] === 'pending' ? 'pending' : 'approved'
+  })
+  const [pendingCount, setPendingCount] = useState(0)
+  const [pendingOpenId] = useState<number | null>(() => {
+    const link = readDeepLink(['tab', 'search'])
+    if (link?.filters.tab?.[0] === 'pending' && link.open) {
+      const n = Number(link.open)
+      return Number.isFinite(n) ? n : null
+    }
+    return null
+  })
 
   // Search / filter / sort / group / pagination state
   const [search, setSearch] = useState('')
@@ -234,6 +264,17 @@ export function LedgerPage({ householdId, memberOptions, accountOptions, instrum
     void loadAccounts()
     void loadTags()
     expenseApi.listCategories(householdId).then(setSpendCategories).catch(() => { /* filter just lacks categories */ })
+    if (householdId) {
+      pendingTransactionApi.list(householdId, { status: 'pending' })
+        .then((rows) => setPendingCount(rows.length))
+        .catch(() => {})
+    }
+    const link = readDeepLink(['tab', 'search'])
+    if (link?.filters.search?.[0]) setSearch(link.filters.search[0])
+    if (link?.filters.tab?.[0] !== 'pending' && link?.open) {
+      const n = Number(link.open)
+      if (Number.isFinite(n)) setExpandedId(n)
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [householdId])
 
@@ -446,9 +487,36 @@ export function LedgerPage({ householdId, memberOptions, accountOptions, instrum
 
       <EntityPageLayout
         title="Transactions"
-        subtitle="Immutable ledger entries"
+        subtitle="Immutable ledger entries & pending SMS drafts"
         list={
-          <article className="panel">
+          <div className="grid gap-4">
+            <Tabs<'approved' | 'pending'>
+              label="Transaction view"
+              active={ledgerTab}
+              onChange={setLedgerTab}
+              tabs={[
+                { key: 'approved', label: 'Approved' },
+                { key: 'pending', label: 'Pending review', count: pendingCount || undefined },
+              ]}
+            />
+            {ledgerTab === 'pending' ? (
+              <PendingTransactionsPanel
+                householdId={householdId}
+                memberOptions={memberOptions}
+                accountOptions={accountOptions}
+                instrumentOptions={instrumentOptions}
+                spendCategories={spendCategories}
+                tags={tags}
+                canWrite={canWrite}
+                initialOpenId={pendingOpenId}
+                onCountChange={setPendingCount}
+                onChanged={async () => {
+                  await loadTransactions()
+                  await onRefreshDashboard()
+                }}
+              />
+            ) : (
+            <article className="panel">
             <div className="mb-3 flex items-center justify-between">
               <h3 className="m-0">Transactions</h3>
               {canWrite && (
@@ -741,6 +809,8 @@ export function LedgerPage({ householdId, memberOptions, accountOptions, instrum
               </div>
             )}
           </article>
+            )}
+          </div>
         }
         form={null}
       />

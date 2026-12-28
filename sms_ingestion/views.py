@@ -7,12 +7,20 @@ from rest_framework.views import APIView
 from core.permissions import IsApprovedUser
 from sms_ingestion.authentication import SmsApiKeyAuthentication
 from sms_ingestion.categorization import CATEGORY_PATTERNS
-from sms_ingestion.models import SmsApiKey, SmsMessage, SmsRule, SmsRuleSuggestion
+from sms_ingestion.models import SmsApiKey, SmsMessage, SmsRule, SmsRuleSuggestion, SmsSettings
 from sms_ingestion.permissions import HasSmsApiKey
 from sms_ingestion.rule_engine import find_matching_rule, test_rule_extractions
-from sms_ingestion.serializers import SmsApiKeySerializer, SmsIngestSerializer, SmsMessageSerializer, SmsRuleSerializer, SmsRuleSuggestionSerializer
+from sms_ingestion.serializers import SmsApiKeySerializer, SmsIngestSerializer, SmsMessageSerializer, SmsRuleSerializer, SmsRuleSuggestionSerializer, SmsSettingsSerializer
 from sms_ingestion.autofill import process_message
-from sms_ingestion.suggestions import record_observation
+from sms_ingestion.approval import (
+    ApprovalError,
+    DuplicateTransactionError,
+    approve_balance_sms,
+    approve_sms_to_transaction,
+    maybe_auto_approve,
+    reject_pending_transaction,
+    sync_pending_transaction_for_sms,
+)
 
 
 class SmsApiKeyViewSet(viewsets.ModelViewSet):
@@ -90,7 +98,34 @@ class SmsMessageViewSet(viewsets.ModelViewSet):
         if category and category in CATEGORY_PATTERNS:
             qs = qs.filter(body__iregex=CATEGORY_PATTERNS[category])
 
-        return qs
+        kind = self.request.query_params.get('kind')
+        if kind:
+            qs = qs.filter(template_key=kind)
+
+        auto_approved = self.request.query_params.get('auto_approved')
+        if auto_approved in ('true', 'false'):
+            qs = qs.filter(auto_approved=(auto_approved == 'true'))
+
+        if self.request.query_params.get('ready') == 'true':
+            from ledger.models import AUTO_APPROVABLE_SMS_KINDS
+            qs = qs.filter(
+                status=SmsMessage.STATUS_PENDING,
+                template_key__in=AUTO_APPROVABLE_SMS_KINDS,
+                confidence=1.0,
+            ).exclude(raw_payload__has_key='duplicate_transaction_id')
+
+        return qs.select_related('pending_transaction')
+
+    def get_serializer_context(self):
+        ctx = super().get_serializer_context()
+        profile = getattr(self.request.user, 'profile', None)
+        hid = self.request.query_params.get('household') or (profile.household_id if profile else None)
+        if hid:
+            from core.models import Member
+            from instruments.models import Account
+            ctx['account_names'] = dict(Account.objects.filter(household_id=hid).values_list('id', 'name'))
+            ctx['member_names'] = dict(Member.objects.filter(household_id=hid).values_list('id', 'full_name'))
+        return ctx
 
     def get_queryset(self):
         # Detail actions (retrieve/destroy) don't send ?household= — fall back to
@@ -247,6 +282,7 @@ class SmsMessageViewSet(viewsets.ModelViewSet):
             if was_created:
                 process_message(msg, rules)
                 msg.save(update_fields=['raw_payload', 'template_key', 'confidence'])
+                sync_pending_transaction_for_sms(msg)
             if was_created:
                 created_count += 1
             else:
@@ -290,8 +326,91 @@ class SmsMessageViewSet(viewsets.ModelViewSet):
             })
 
         SmsMessage.objects.bulk_update(messages, ['raw_payload', 'template_key', 'confidence'], batch_size=200)
-        ready = sum(1 for m in messages if m.confidence == 1.0)
-        return Response({'updated': len(results), 'ready': ready, 'results': results if not all_pending else []})
+        duplicates = 0
+        drafts = 0
+        for msg in messages:
+            if msg.status == SmsMessage.STATUS_PENDING:
+                draft = sync_pending_transaction_for_sms(msg)
+                if draft is not None:
+                    drafts += 1
+                    if draft.duplicate_of_id is not None:
+                        duplicates += 1
+        ready = sum(1 for m in messages if m.confidence == 1.0 and not (m.raw_payload or {}).get('duplicate_transaction_id'))
+        return Response({
+            'updated': len(results),
+            'ready': ready,
+            'drafts': drafts,
+            'duplicates': duplicates,
+            'results': results if not all_pending else [],
+        })
+
+    @action(detail=False, methods=['post'], url_path='bulk-approve')
+    def bulk_approve(self, request):
+        """Approve multiple staged SMS messages at once (explicit ids or all ready)."""
+        from ledger.models import AUTO_APPROVABLE_SMS_KINDS
+
+        ctx, denied = _require_household_admin(request)
+        if denied:
+            return denied
+        _profile, household = ctx
+
+        ids = request.data.get('ids')
+        all_ready = bool(request.data.get('all_ready'))
+        dry_run = bool(request.data.get('dry_run'))
+
+        base_qs = SmsMessage.objects.filter(
+            household=household, status=SmsMessage.STATUS_PENDING,
+        ).select_related('pending_transaction').order_by('received_at', 'id')
+
+        if all_ready:
+            tx_candidates = list(base_qs.filter(
+                template_key__in=AUTO_APPROVABLE_SMS_KINDS,
+                confidence=1.0,
+            ).exclude(raw_payload__has_key='duplicate_transaction_id'))
+            bal_candidates = [
+                m for m in base_qs.filter(template_key='balance')
+                if (m.raw_payload or {}).get('balance_snapshot_id')
+            ]
+            candidates = tx_candidates + bal_candidates
+        elif isinstance(ids, list) and ids:
+            candidates = list(base_qs.filter(id__in=ids))
+        else:
+            return Response({'error': 'Provide "ids" or "all_ready": true'}, status=status.HTTP_400_BAD_REQUEST)
+
+        if dry_run:
+            return Response({
+                'eligible': len(candidates),
+                'transactions': sum(1 for m in candidates if m.template_key != 'balance'),
+                'balances': sum(1 for m in candidates if m.template_key == 'balance'),
+            })
+
+        approved = 0
+        skipped_duplicates = 0
+        skipped_incomplete = 0
+        errors = []
+        for msg in candidates:
+            if msg.template_key == 'balance':
+                if approve_balance_sms(msg, auto_approved=False):
+                    approved += 1
+                else:
+                    skipped_incomplete += 1
+                continue
+            try:
+                approve_sms_to_transaction(msg, auto_approved=False, skip_duplicate_check=False)
+                approved += 1
+            except DuplicateTransactionError:
+                skipped_duplicates += 1
+            except ApprovalError as exc:
+                if 'required' in str(exc):
+                    skipped_incomplete += 1
+                else:
+                    errors.append({'id': msg.pk, 'error': str(exc)})
+        return Response({
+            'approved': approved,
+            'skipped_duplicates': skipped_duplicates,
+            'skipped_incomplete': skipped_incomplete,
+            'errors': errors,
+        })
 
 
 class SmsIngestView(APIView):
@@ -334,8 +453,12 @@ class SmsIngestView(APIView):
         if created:
             # Read amount/direction/account/balance from the text, then the user's rules on top.
             rules = list(SmsRule.objects.filter(household=api_key.household, is_active=True))
+            matched_rule = find_matching_rule(rules, msg.sender, msg.body)
             process_message(msg, rules)
             msg.save(update_fields=['raw_payload', 'template_key', 'confidence'])
+            sync_pending_transaction_for_sms(msg)
+            if maybe_auto_approve(msg, api_key.household, matched_rule):
+                msg.refresh_from_db()
 
         return Response(
             SmsMessageSerializer(msg).data,
@@ -356,6 +479,30 @@ def _require_household_admin(request):
         return None, Response({'error': 'No household selected'}, status=status.HTTP_400_BAD_REQUEST)
     from core.models import Household
     return (profile, Household.objects.get(pk=profile.household_id)), None
+
+
+class SmsSettingsView(APIView):
+    """Read or update per-household SMS auto-approval switches."""
+    permission_classes = [IsApprovedUser]
+
+    def get(self, request):
+        profile = getattr(request.user, 'profile', None)
+        hid = request.query_params.get('household') or (profile.household_id if profile else None)
+        if not hid:
+            return Response({'error': 'No household selected'}, status=status.HTTP_400_BAD_REQUEST)
+        settings, _ = SmsSettings.objects.get_or_create(household_id=int(hid))
+        return Response(SmsSettingsSerializer(settings).data)
+
+    def patch(self, request):
+        ctx, denied = _require_household_admin(request)
+        if denied:
+            return denied
+        _profile, household = ctx
+        settings, _ = SmsSettings.objects.get_or_create(household=household)
+        serializer = SmsSettingsSerializer(settings, data=request.data or {}, partial=True)
+        serializer.is_valid(raise_exception=True)
+        serializer.save()
+        return Response(serializer.data)
 
 
 class SmsStagedUpdateView(APIView):
@@ -405,11 +552,6 @@ class SmsStagedActionView(APIView):
     permission_classes = [IsApprovedUser]
 
     def post(self, request, pk, action):
-        from decimal import Decimal, InvalidOperation
-        from core.models import Member
-        from instruments.models import Account
-        from ledger.models import Transaction as _Tx
-
         ctx, denied = _require_household_admin(request)
         if denied:
             return denied
@@ -422,6 +564,15 @@ class SmsStagedActionView(APIView):
         if action == 'reject':
             msg.status = SmsMessage.STATUS_REJECTED
             msg.save(update_fields=['status'])
+            try:
+                pending = msg.pending_transaction
+            except Exception:
+                pending = None
+            if pending is not None and pending.status == 'pending':
+                try:
+                    reject_pending_transaction(pending)
+                except ApprovalError:
+                    pass
             return Response(SmsMessageSerializer(msg).data)
 
         if action != 'approve':
@@ -430,111 +581,15 @@ class SmsStagedActionView(APIView):
         if msg.status == SmsMessage.STATUS_APPROVED:
             return Response({'error': 'Already approved'}, status=status.HTTP_400_BAD_REQUEST)
 
-        overrides = request.data or {}
-        tx_row = dict(msg.raw_payload.get('parsed_tx') or {})
-        for field in ('account', 'member', 'direction', 'amount', 'transaction_type', 'tx_date', 'currency',
-                      'fees', 'taxes', 'external_reference', 'classification', 'spend_category',
-                      'description', 'notes', 'merchant', 'instrument', 'quantity', 'affects_balance', 'tags'):
-            if field in overrides:
-                tx_row[field] = overrides[field]
-
-        if not (tx_row.get('amount') and tx_row.get('direction') and tx_row.get('tx_date') and tx_row.get('account')):
-            return Response({'error': 'account, amount, direction and tx_date are required to approve'}, status=status.HTTP_400_BAD_REQUEST)
-
         try:
-            acc = Account.objects.get(pk=int(tx_row['account']), household=household)
-        except (Account.DoesNotExist, ValueError, TypeError):
-            return Response({'error': 'Invalid account'}, status=status.HTTP_400_BAD_REQUEST)
-
-        member = None
-        if tx_row.get('member'):
-            try:
-                member = Member.objects.get(pk=int(tx_row['member']), household=household)
-            except (Member.DoesNotExist, ValueError, TypeError):
-                return Response({'error': 'Invalid member'}, status=status.HTTP_400_BAD_REQUEST)
-        else:
-            member = msg.owner
-
-        instrument = None
-        if tx_row.get('instrument'):
-            from instruments.models import Instrument as InstrumentModel
-            try:
-                instrument = InstrumentModel.objects.get(pk=int(tx_row['instrument']), household=household)
-            except (InstrumentModel.DoesNotExist, ValueError, TypeError):
-                return Response({'error': 'Invalid instrument'}, status=status.HTTP_400_BAD_REQUEST)
-
-        classification = tx_row.get('classification', '')
-        spend_category = tx_row.get('spend_category', '') if classification == 'spend' else ''
-
-        quantity = None
-        if tx_row.get('quantity'):
-            try:
-                quantity = Decimal(str(tx_row['quantity']))
-            except (InvalidOperation, TypeError):
-                pass
-
-        try:
-            create_kwargs = dict(
-                household=household,
-                member=member,
-                account=acc,
-                tx_date=tx_row['tx_date'],
-                amount=Decimal(tx_row['amount']),
-                direction=tx_row['direction'],
-                transaction_type=tx_row.get('transaction_type', 'other'),
-                currency=tx_row.get('currency', 'INR'),
-                fees=Decimal(tx_row.get('fees') or '0'),
-                taxes=Decimal(tx_row.get('taxes') or '0'),
-                external_reference=tx_row.get('external_reference', ''),
-                description=tx_row.get('description') or tx_row.get('merchant', '') or '',
-                notes=tx_row.get('notes', '') or '',
-                source='api',
-                metadata={'sms_message_id': msg.pk, 'sms_sender': msg.sender},
-                classification=classification,
-                spend_category=spend_category,
-                affects_balance=bool(tx_row.get('affects_balance', True)),
+            _pending, created = approve_sms_to_transaction(
+                msg,
+                overrides=request.data or {},
+                auto_approved=False,
+                skip_duplicate_check=True,
             )
-            if instrument is not None:
-                create_kwargs['instrument'] = instrument
-            if quantity is not None:
-                create_kwargs['quantity'] = quantity
-            created = _Tx.objects.create(**create_kwargs)
-            tag_ids = tx_row.get('tags')
-            if tag_ids:
-                created.tags.set(tag_ids)
-        except (InvalidOperation, KeyError, Exception) as ex:
-            return Response({'error': f'Failed to create transaction: {ex}'}, status=status.HTTP_400_BAD_REQUEST)
-
-        msg.status = SmsMessage.STATUS_APPROVED
-        msg.imported_transaction_id = created.pk
-        if member is not None and msg.owner_id != member.pk:
-            msg.owner = member
-            msg.save(update_fields=['status', 'imported_transaction_id', 'owner'])
-        else:
-            msg.save(update_fields=['status', 'imported_transaction_id'])
-
-        # Remember the account digits this SMS used, so the next one matches on its own.
-        try:
-            from sms_ingestion.autofill import remember_identifier
-            remember_identifier(acc, (msg.raw_payload.get('parsed_tx') or {}).get('account_hint', ''))
-        except Exception:
-            pass
-
-        # Record this approval as an observation for the auto-suggestion engine
-        try:
-            record_observation(
-                household_id=household.pk,
-                sender=msg.sender,
-                account_id=created.account_id,
-                member_id=created.member_id,
-                direction=created.direction,
-                classification=created.classification,
-                spend_category=created.spend_category,
-                transaction_type=created.transaction_type,
-                body_sample=msg.body,
-            )
-        except Exception:
-            pass  # never let suggestion recording break approval
+        except (ApprovalError, DuplicateTransactionError) as ex:
+            return Response({'error': str(ex)}, status=status.HTTP_400_BAD_REQUEST)
 
         return Response({**SmsMessageSerializer(msg).data, 'transaction_id': created.pk})
 
@@ -599,7 +654,8 @@ class SmsStagedBalanceView(APIView):
 
         msg.status = SmsMessage.STATUS_APPROVED
         msg.imported_transaction_id = snapshot.pk
-        msg.save(update_fields=['status', 'imported_transaction_id'])
+        msg.imported_target_type = SmsMessage.TARGET_BALANCE
+        msg.save(update_fields=['status', 'imported_transaction_id', 'imported_target_type'])
 
         return Response({
             **SmsMessageSerializer(msg).data,
@@ -671,6 +727,7 @@ class SmsRuleViewSet(viewsets.ModelViewSet):
             'name', 'is_active', 'priority', 'conditions',
             'direction', 'transaction_type', 'classification', 'spend_category',
             'amount_regex', 'merchant_regex', 'reference_regex', 'notes_regex',
+            'auto_approve',
         ]
         rows = []
         for rule in rules:
@@ -738,6 +795,7 @@ class SmsRuleViewSet(viewsets.ModelViewSet):
                     merchant_regex=item.get('merchant_regex', ''),
                     reference_regex=item.get('reference_regex', ''),
                     notes_regex=item.get('notes_regex', ''),
+                    auto_approve=bool(item.get('auto_approve', False)),
                 )
                 created_count += 1
             except Exception as ex:

@@ -1,10 +1,12 @@
 import { Suspense, useEffect, useMemo, useState } from 'react'
+import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { Check, Plus, Upload, Wallet } from 'lucide-react'
 import { lazyPage } from '../lib/lazyPage'
 import { ActionItemsCard } from '../components/home/ActionItemsCard'
-import { MarketCapSplitCard } from '../components/home/MarketCapSplitCard'
+import { AssetBreakdownCard } from '../components/home/AssetBreakdownCard'
 import { MemberCards } from '../components/home/MemberCards'
 import { PortfolioSummaryCard } from '../components/home/PortfolioSummaryCard'
+import type { FactsPayload } from '../components/analytics/dashboard/facts'
 import { ChartCard } from '../components/charts/ChartCard'
 import { Amount } from '../components/ui/Amount'
 import { Button } from '../components/ui/Button'
@@ -24,13 +26,15 @@ import { useApp } from '../context/AppContext'
 import { useMemberScope } from '../context/MemberScopeContext'
 import { fdDetailsApi } from '../api/fdDetailsApi'
 import { bondDetailsApi } from '../api/bondDetailsApi'
+import { getJson, toQueryString } from '../api/http'
 import { insuranceApi } from '../api/insuranceApi'
 import { portfolioApi } from '../api/portfolioApi'
+import { queryKeys } from '../api/queryClient'
 import { computeGain, fmtCount, fmtPercent } from '../lib/fmt'
 import type { ChartRange } from '../lib/chartRange'
 import { TYPE_LABELS } from '../lib/instrumentTypes'
 import { assetTypeColor } from '../lib/palette'
-import type { BondCouponDue, CategoryBreakdownItem, InsuranceSummary, MaturingBond, MaturingFD, MutualFundDetails } from '../types/domain'
+import type { BondCouponDue, InsuranceSummary, MaturingBond, MaturingFD, MutualFundDetails } from '../types/domain'
 import { useAllMemberHoldings } from '../hooks/useMemberHoldings'
 
 const STORAGE_KEY = 'hw_excluded_types'
@@ -163,26 +167,22 @@ export function HomePage({ onNavigate }: Props) {
     return { value, invested, ...computeGain(value, invested) }
   }, [activeHoldings])
 
-  const filteredBreakdown = useMemo((): CategoryBreakdownItem[] => {
-    if (!isFiltered && !isMemberView) return dashboard.categoryBreakdown
-    const byCategory = new Map<number | null, { name: string; color: string; icon: string; total: number }>()
-    for (const h of activeHoldings) {
-      const key = h.asset_category
-      if (!byCategory.has(key)) {
-        const cat = dashboard.categoryBreakdown.find((c) => c.category_id === key)
-        byCategory.set(key, { name: cat?.category_name ?? 'Uncategorised', color: cat?.color ?? 'var(--series-other)', icon: cat?.icon_name ?? '', total: 0 })
-      }
-      byCategory.get(key)!.total += parseFloat(h.market_value)
-    }
-    const total = [...byCategory.values()].reduce((s, v) => s + v.total, 0)
-    return [...byCategory.entries()]
-      .map(([id, v]) => ({
-        category_id: id, category_name: v.name, color: v.color, icon_name: v.icon,
-        market_value: v.total.toFixed(2),
-        allocation_percent: total > 0 ? ((v.total / total) * 100).toFixed(2) : '0',
-      }))
-      .sort((a, b) => parseFloat(b.market_value) - parseFloat(a.market_value))
-  }, [isFiltered, isMemberView, activeHoldings, dashboard.categoryBreakdown])
+  const factsQuery = useQuery({
+    queryKey: queryKeys.analyticsFacts(householdId, asOf),
+    queryFn: ({ signal }) => getJson<FactsPayload>(`/api/analytics/facts?${toQueryString({ household_id: householdId, as_of: asOf })}`, { signal }),
+    enabled: householdId > 0,
+    placeholderData: keepPreviousData,
+  })
+  const factsLoading = factsQuery.isFetching && !factsQuery.data
+
+  const scopedFacts = useMemo(() => {
+    const rows = factsQuery.data?.rows ?? []
+    return rows.filter((r) => {
+      if (isMemberView ? r.member_id !== memberId : !r.included) return false
+      if (r.instrument_type && excluded.has(r.instrument_type)) return false
+      return true
+    })
+  }, [factsQuery.data, isMemberView, memberId, excluded])
 
   // Household-level history only: a member's or a filtered net worth has no snapshots.
   const monthAgo = !isMemberView && !isFiltered ? snapshotBefore(dashboard.networthHistory, asOf, 30) : null
@@ -293,9 +293,9 @@ export function HomePage({ onNavigate }: Props) {
 
           <div className="grid grid-cols-1 gap-6 xl:grid-cols-2">
             <Suspense fallback={<Skeleton variant="card" />}>
-              <AllocationCard items={filteredBreakdown} />
+              <AllocationCard facts={scopedFacts} loading={factsLoading} />
             </Suspense>
-            {householdId > 0 && <MarketCapSplitCard householdId={householdId} asOf={asOf} />}
+            <AssetBreakdownCard facts={scopedFacts} loading={factsLoading} />
           </div>
 
           {dashboard.membersNetworth.length > 1 && (
