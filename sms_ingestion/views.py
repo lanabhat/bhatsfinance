@@ -969,15 +969,14 @@ class SmsRuleSuggestionViewSet(viewsets.GenericViewSet):
 
     @action(detail=True, methods=['post'], url_path='confirm-accepted')
     def confirm_accepted(self, request, pk=None):
-        """Mark suggestion accepted after the rule has actually been saved."""
+        """Mark suggestion accepted after the rule has actually been saved and delete it."""
         profile = getattr(request.user, 'profile', None)
         hid = profile.household_id if profile else None
         try:
             suggestion = SmsRuleSuggestion.objects.get(pk=pk, household_id=hid)
         except SmsRuleSuggestion.DoesNotExist:
             return Response({'detail': 'Not found.'}, status=status.HTTP_404_NOT_FOUND)
-        suggestion.status = SmsRuleSuggestion.STATUS_ACCEPTED
-        suggestion.save(update_fields=['status'])
+        suggestion.delete()
         return Response({'status': 'accepted'})
 
     @action(detail=True, methods=['delete'], url_path='delete')

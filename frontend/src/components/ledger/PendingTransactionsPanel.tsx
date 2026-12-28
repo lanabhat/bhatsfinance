@@ -502,7 +502,7 @@ function PendingEditSheet({
         )}
 
         <label className="flex items-start gap-2 text-sm text-ink-2">
-          <input type="checkbox" checked={affectsBalance} onChange={(e) => setAffectsBalance(e.target.checked)} className="mt-1" />
+          <input type="checkbox" checked={affectsBalance !== undefined && affectsBalance} onChange={(e) => setAffectsBalance(e.target.checked)} className="mt-1" />
           <span>Count toward this account&apos;s balance</span>
         </label>
       </div>
