@@ -65,10 +65,10 @@ Open Ended Schemes(Equity Oriented Investment Strategies - Equity Long-Short Fun
  
 Altiva SIF
  
-SIF-163;INF754K30177;-;Altiva Equity Long-Short Fund;Direct Plan;Growth;11.2845;28-Dec-2026
-SIF-162;INF754K30185;INF754K30193;Altiva Equity Long-Short Fund;Direct Plan;IDCW;11.2846;28-Dec-2026
-SIF-161;INF754K30219;-;Altiva Equity Long-Short Fund;Regular Plan;Growth;11.2400;28-Dec-2026
-SIF-164;INF754K30227;INF754K30235;Altiva Equity Long-Short Fund;Regular Plan;IDCW;11.2399;28-Dec-2026
+SIF-163;INF754K30177;-;Altiva Equity Long-Short Fund;Direct Plan;Growth;11.2346;29-Dec-2026
+SIF-162;INF754K30185;INF754K30193;Altiva Equity Long-Short Fund;Direct Plan;IDCW;11.2346;29-Dec-2026
+SIF-161;INF754K30219;-;Altiva Equity Long-Short Fund;Regular Plan;Growth;11.1898;29-Dec-2026
+SIF-164;INF754K30227;INF754K30235;Altiva Equity Long-Short Fund;Regular Plan;IDCW;11.1896;29-Dec-2026
  
 Apex SIF
  
@@ -176,54 +176,54 @@ Interval Fund Schemes(Hybrid Investment Strategies - Active Asset Allocator Long
  
 Altiva SIF
  
-SIF-212;INF754K30268;INF754K30276;Altiva Active Asset Allocator Long-Short Fund;Direct Plan;IDCW;10.0157;28-Dec-2026
-SIF-214;INF754K30292;-;Altiva Active Asset Allocator Long-Short Fund;Regular Plan;Growth;10.0135;28-Dec-2026
-SIF-213;INF754K30300;INF754K30318;Altiva Active Asset Allocator Long-Short Fund;Regular Plan;IDCW;10.0135;28-Dec-2026
-SIF-195;INF754K30250;-;Altiva Active Asset Allocator Long-Short Fund;Direct Plan;Growth;10.0157;28-Dec-2026
+SIF-212;INF754K30268;INF754K30276;Altiva Active Asset Allocator Long-Short Fund;Direct Plan;IDCW;10.0020;29-Dec-2026
+SIF-214;INF754K30292;-;Altiva Active Asset Allocator Long-Short Fund;Regular Plan;Growth;9.9993;29-Dec-2026
+SIF-213;INF754K30300;INF754K30318;Altiva Active Asset Allocator Long-Short Fund;Regular Plan;IDCW;9.9993;29-Dec-2026
+SIF-195;INF754K30250;-;Altiva Active Asset Allocator Long-Short Fund;Direct Plan;Growth;10.0020;29-Dec-2026
  
 DynaSIF SIF
  
-SIF-88;INF579M30109;-;DynaSIF Active Asset Allocator Long-Short Fund;Direct Plan;GROWTH OPTION;10.4804;28-Dec-2026
-SIF-86;INF579M30117;INF579M30125;DynaSIF Active Asset Allocator Long-Short Fund;Direct Plan;IDCW Option;10.4804;28-Dec-2026
-SIF-87;INF579M30075;-;DynaSIF Active Asset Allocator Long-Short Fund;Regular Plan;GROWTH OPTION;10.3751;28-Dec-2026
-SIF-89;INF579M30083;INF579M30091;DynaSIF Active Asset Allocator Long-Short Fund;Regular Plan;IDCW Option;10.3751;28-Dec-2026
+SIF-88;INF579M30109;-;DynaSIF Active Asset Allocator Long-Short Fund;Direct Plan;GROWTH OPTION;10.4704;29-Dec-2026
+SIF-86;INF579M30117;INF579M30125;DynaSIF Active Asset Allocator Long-Short Fund;Direct Plan;IDCW Option;10.4704;29-Dec-2026
+SIF-87;INF579M30075;-;DynaSIF Active Asset Allocator Long-Short Fund;Regular Plan;GROWTH OPTION;10.3648;29-Dec-2026
+SIF-89;INF579M30083;INF579M30091;DynaSIF Active Asset Allocator Long-Short Fund;Regular Plan;IDCW Option;10.3648;29-Dec-2026
  
 iSIF SIF
  
-SIF-125;INF109K30067;-;iSIF Active Asset Allocator Long-Short Fund;Direct Plan;Growth;10.5701;28-Dec-2026
-SIF-124;INF109K30059;-;iSIF Active Asset Allocator Long-Short Fund;Regular Plan;Growth;10.4905;28-Dec-2026
+SIF-125;INF109K30067;-;iSIF Active Asset Allocator Long-Short Fund;Direct Plan;Growth;10.5544;29-Dec-2026
+SIF-124;INF109K30059;-;iSIF Active Asset Allocator Long-Short Fund;Regular Plan;Growth;10.4746;29-Dec-2026
  
 qsif SIF
  
-SIF-92;INF966L30258;INF966L30266;qsif Active Asset Allocator Long-Short Fund;Direct Plan;IDCW Option;13.0182;28-Dec-2026
-SIF-91;INF966L30225;INF966L30233;qsif Active Asset Allocator Long-Short Fund;Regular Plan;IDCW Option;12.8852;28-Dec-2026
-SIF-90;INF966L30241;-;qsif Active Asset Allocator Long-Short Fund;Direct Plan;Growth Option;13.0182;28-Dec-2026
-SIF-93;INF966L30217;-;qsif Active Asset Allocator Long-Short Fund;Regular Plan;Growth Option;12.8852;28-Dec-2026
+SIF-92;INF966L30258;INF966L30266;qsif Active Asset Allocator Long-Short Fund;Direct Plan;IDCW Option;12.9839;29-Dec-2026
+SIF-91;INF966L30225;INF966L30233;qsif Active Asset Allocator Long-Short Fund;Regular Plan;IDCW Option;12.8509;29-Dec-2026
+SIF-90;INF966L30241;-;qsif Active Asset Allocator Long-Short Fund;Direct Plan;Growth Option;12.9839;29-Dec-2026
+SIF-93;INF966L30217;-;qsif Active Asset Allocator Long-Short Fund;Regular Plan;Growth Option;12.8509;29-Dec-2026
  
 SUMMIT SIF
  
-SIF-175;INF205K30105;-;Summit Active Asset Allocator Long-Short Fund;Direct Plan;Growth;10.1823;28-Dec-2026
-SIF-176;INF205K30113;INF205K30121;Summit Active Asset Allocator Long-Short Fund;Direct Plan;IDCW;10.1785;28-Dec-2026
-SIF-177;INF205K30071;-;Summit Active Asset Allocator Long-Short Fund;Regular Plan;Growth;10.1668;28-Dec-2026
-SIF-178;INF205K30089;INF205K30097;Summit Active Asset Allocator Long-Short Fund;Regular Plan;IDCW;10.1679;28-Dec-2026
+SIF-175;INF205K30105;-;Summit Active Asset Allocator Long-Short Fund;Direct Plan;Growth;10.1890;29-Dec-2026
+SIF-176;INF205K30113;INF205K30121;Summit Active Asset Allocator Long-Short Fund;Direct Plan;IDCW;10.1853;29-Dec-2026
+SIF-177;INF205K30071;-;Summit Active Asset Allocator Long-Short Fund;Regular Plan;Growth;10.1733;29-Dec-2026
+SIF-178;INF205K30089;INF205K30097;Summit Active Asset Allocator Long-Short Fund;Regular Plan;IDCW;10.1744;29-Dec-2026
  
 Titanium SIF
  
-SIF-167;INF277K30161;-;Titanium Active Asset Allocator Long-Short Fund;Direct Plan;Growth;10.2389;28-Dec-2026
-SIF-170;INF277K30179;-;Titanium Active Asset Allocator Long-Short Fund;Direct Plan;IDCW Payout;10.2389;28-Dec-2026
-SIF-166;-;INF277K30187;Titanium Active Asset Allocator Long-Short Fund;Direct Plan;IDCW Reinvestment;10.2389;28-Dec-2026
-SIF-169;INF277K30138;-;Titanium Active Asset Allocator Long-Short Fund;Regular Plan;Growth;10.2105;28-Dec-2026
-SIF-165;INF277K30146;-;Titanium Active Asset Allocator Long-Short Fund;Regular Plan;IDCW Payout;10.2105;28-Dec-2026
-SIF-168;-;INF277K30153;Titanium Active Asset Allocator Long-Short Fund;Regular Plan;IDCW Reinvestment;10.2105;28-Dec-2026
+SIF-167;INF277K30161;-;Titanium Active Asset Allocator Long-Short Fund;Direct Plan;Growth;10.2394;29-Dec-2026
+SIF-170;INF277K30179;-;Titanium Active Asset Allocator Long-Short Fund;Direct Plan;IDCW Payout;10.2394;29-Dec-2026
+SIF-166;-;INF277K30187;Titanium Active Asset Allocator Long-Short Fund;Direct Plan;IDCW Reinvestment;10.2394;29-Dec-2026
+SIF-169;INF277K30138;-;Titanium Active Asset Allocator Long-Short Fund;Regular Plan;Growth;10.2106;29-Dec-2026
+SIF-165;INF277K30146;-;Titanium Active Asset Allocator Long-Short Fund;Regular Plan;IDCW Payout;10.2106;29-Dec-2026
+SIF-168;-;INF277K30153;Titanium Active Asset Allocator Long-Short Fund;Regular Plan;IDCW Reinvestment;10.2106;29-Dec-2026
  
 Interval Fund Schemes(Hybrid Investment Strategies - Hybrid Long-Short Fund)
  
 Altiva SIF
  
-SIF-9;INF754K30011;-;Altiva Hybrid Long-Short Fund;Direct Plan;Growth;11.1933;28-Dec-2026
-SIF-10;INF754K30029;INF754K30037;Altiva Hybrid Long-Short Fund;Direct Plan;IDCW;10.5831;28-Dec-2026
-SIF-11;INF754K30052;-;Altiva Hybrid Long-Short Fund;Regular Plan;Growth;11.0710;28-Dec-2026
-SIF-12;INF754K30060;INF754K30078;Altiva Hybrid Long-Short Fund;Regular Plan;IDCW;10.4623;28-Dec-2026
+SIF-9;INF754K30011;-;Altiva Hybrid Long-Short Fund;Direct Plan;Growth;11.1794;29-Dec-2026
+SIF-10;INF754K30029;INF754K30037;Altiva Hybrid Long-Short Fund;Direct Plan;IDCW;10.5700;29-Dec-2026
+SIF-11;INF754K30052;-;Altiva Hybrid Long-Short Fund;Regular Plan;Growth;11.0570;29-Dec-2026
+SIF-12;INF754K30060;INF754K30078;Altiva Hybrid Long-Short Fund;Regular Plan;IDCW;10.4491;29-Dec-2026
  
 Apex SIF
  
