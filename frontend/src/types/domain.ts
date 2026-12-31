@@ -14,6 +14,7 @@ export type ApiErrorMap = Record<string, string[] | string>
 export type OptionItem = {
   id: number
   label: string
+  household_id?: number
 }
 
 export type InstrumentOption = OptionItem & {

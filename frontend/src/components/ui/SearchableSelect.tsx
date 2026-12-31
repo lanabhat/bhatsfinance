@@ -9,11 +9,13 @@ const INP = 'w-full rounded-lg border border-[var(--border)] bg-[var(--surface)]
  * grouped by getGroup, with keyboard nav (Up/Down/Enter/Escape) and
  * click-outside-to-close.
  */
-export function SearchableSelect<T>({
+import type { OptionItem } from '../../types/domain'
+
+export function SearchableSelect<T extends OptionItem>({
   items, getKey, getLabel, getGroup, getIcon, renderExtra, value, onChange, placeholder, emptyMessage,
 }: {
-  items: T[]
-  getKey: (item: T) => string | number
+  items: T[] | []
+  getKey: (item: T) => number
   getLabel: (item: T) => string
   getGroup?: (item: T) => string
   getIcon?: (item: T) => string

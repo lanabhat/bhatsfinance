@@ -71,6 +71,10 @@ class SmsMessageViewSet(viewsets.ModelViewSet):
             return SmsMessage.objects.none()
         qs = SmsMessage.objects.filter(household_id=hid)
 
+        member = self.request.query_params.get('member')
+        if member:
+            qs = qs.filter(owner_id=int(member))
+
         msg_status = self.request.query_params.get('status')
         if msg_status and msg_status != 'all':
             qs = qs.filter(status=msg_status)
